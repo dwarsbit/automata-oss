@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-24)
 
 - **Tooltips**: the name of a button now shows in Automata's own style, sooner than the grey one of your system, and also when you reach the button with **Tab**.
 - **App list**: a line sets the smaller apps, from Rapport on, apart in the list behind Automata's icon.
