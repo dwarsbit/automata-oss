@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-24)
 
 - **Automata** is our app for automata, grammars and L-systems, in your browser at automata.scholarkit.app.
 - **Automata**: draw finite automata, pushdown automata and Turing machines with up to five tapes. Keep the words to test with each one, see which are accepted, and follow a word step by step.
