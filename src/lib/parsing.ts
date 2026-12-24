@@ -22,11 +22,11 @@ import {
   type LlTable,
   type LrTable,
   type Parse,
-  type Rule,
   type Rules,
   type Verdict,
 } from "@scholarkit/automata";
-import type { Playable, Row } from "./run";
+import { asSide } from "./math";
+import type { Playable, Row, Telling } from "./run";
 import { listed } from "./words";
 
 /** What a parser makes of a grammar, before there is a word. */
@@ -65,6 +65,9 @@ export function prepare(grammar: Grammar, parser: GrammarDoc["parser"]): Prepare
   }
 }
 
+/** One symbol, which can be longer than a character. */
+const asSymbol = asSide(true);
+
 /** Why a prepared parser can't decide, in words; null when it can. */
 export function conflictIn(prepared: Prepared): string | null {
   if (prepared.parser === "ll") {
@@ -72,8 +75,8 @@ export function conflictIn(prepared: Prepared): string | null {
     return (
       conflict &&
       t("For {variable} on {symbol} there is more than one rule: {rules}.", {
-        variable: conflict.variable,
-        symbol: conflict.on,
+        variable: asSymbol(conflict.variable),
+        symbol: asSymbol(conflict.on),
         rules: listed(conflict.rules.map((rule) => String(rule + 1))),
       })
     );
@@ -91,7 +94,7 @@ export function conflictIn(prepared: Prepared): string | null {
   );
   return t("In state {state} on {symbol} there is a choice between {actions}.", {
     state,
-    symbol: on,
+    symbol: asSymbol(on),
     actions: what,
   });
 }
@@ -112,10 +115,11 @@ export function parseWord(
   other = false,
 ): ParseRun | string {
   const word = readWord(text, grammar);
+  const set = asSide(grammar.spaced);
   const side = (symbols: readonly string[]) =>
-    writeSide(symbols, grammar.variables, grammar.spaced);
-  const rule = (index: number, rules: readonly Rule[] = grammar.rules) =>
-    writeRule(rules[index], grammar, grammar.spaced);
+    set(writeSide(symbols, grammar.variables, grammar.spaced));
+  const rule = (index: number) =>
+    set(writeRule(grammar.rules[index], grammar, grammar.spaced));
   try {
     if (prepared.parser === "none") return prepared.why;
     if (prepared.parser === "search") {
@@ -149,7 +153,7 @@ export function parseWord(
           const { use } = forms[index];
           return {
             rows: [],
-            text: use
+            ...(use
               ? stepText(
                   index,
                   length,
@@ -158,15 +162,17 @@ export function parseWord(
                     rule: rule(use.rule),
                   }),
                 )
-              : found.other
-                ? t(
-                    "Accepted. There is a second tree for this word, so the grammar is ambiguous.",
-                  )
-                : tn(
-                    found.tried,
-                    "Accepted, after trying {count} line.",
-                    "Accepted, after trying {count} lines.",
-                  ),
+              : {
+                  text: found.other
+                    ? t(
+                        "Accepted. There is a second tree for this word, so the grammar is ambiguous.",
+                      )
+                    : tn(
+                        found.tried,
+                        "Accepted, after trying {count} line.",
+                        "Accepted, after trying {count} lines.",
+                      ),
+                }),
           };
         },
       };
@@ -182,21 +188,25 @@ export function parseWord(
     const length = parse.moments.length - 1;
     const verdict: Verdict = parse.accepted ? "accepted" : "rejected";
     const normal = prepared.parser === "cyk" ? prepared.normal : null;
+    const start = normal && asSymbol(normal.start);
+    const variable = (index: number) => asSymbol(grammar.rules[index].left[0]);
 
     const say = (act: Act): string => {
       switch (act.do) {
         case "expand":
           return t("{variable} on {symbol}: use rule {number}, {rule}.", {
-            variable: grammar.rules[act.rule].left[0],
-            symbol: act.on ?? "",
+            variable: variable(act.rule),
+            symbol: asSymbol(act.on ?? ""),
             number: act.rule + 1,
             rule: rule(act.rule),
           });
         case "match":
-          return t("{symbol} is on top of the stack, so read it.", { symbol: act.on });
+          return t("{symbol} is on top of the stack, so read it.", {
+            symbol: asSymbol(act.on),
+          });
         case "shift":
           return t("Read {symbol} and go to state {state}.", {
-            symbol: act.on,
+            symbol: asSymbol(act.on),
             state: act.state,
           });
         case "reduce":
@@ -205,7 +215,7 @@ export function parseWord(
             {
               number: act.rule + 1,
               rule: rule(act.rule),
-              variable: grammar.rules[act.rule].left[0],
+              variable: variable(act.rule),
               state: act.state,
             },
           );
@@ -214,7 +224,7 @@ export function parseWord(
           if (!act.found.length) return t("No variable can become {part}.", { part });
           if (act.size === 1)
             return t("{variables} can become {part}.", {
-              variables: listed(act.found.map(({ variable }) => variable)),
+              variables: listed(act.found.map((found) => asSymbol(found.variable))),
               part,
             });
           return t("{part}: {rules}.", {
@@ -222,7 +232,7 @@ export function parseWord(
             rules: listed(
               act.found.map(({ rule: index, split }) =>
                 t("{rule} with {first} and {second}", {
-                  rule: writeRule(normal!.rules[index], normal!, grammar.spaced),
+                  rule: set(writeRule(normal!.rules[index], normal!, grammar.spaced)),
                   first: side(word.slice(act.from, act.from + split)),
                   second: side(word.slice(act.from + split, act.from + act.size)),
                 }),
@@ -231,20 +241,16 @@ export function parseWord(
           });
         }
         case "accept":
-          return normal
+          return start
             ? word.length
-              ? t("Accepted: {start} can become the whole word.", {
-                  start: normal.start,
-                })
-              : t("Accepted: {start} can become empty.", { start: normal.start })
+              ? t("Accepted: {start} can become the whole word.", { start })
+              : t("Accepted: {start} can become empty.", { start })
             : t("Accepted: the whole word is read.");
         case "stuck":
-          if (normal)
+          if (start)
             return word.length
-              ? t("Rejected: {start} can’t become the whole word.", {
-                  start: normal.start,
-                })
-              : t("Rejected: {start} can’t become empty.", { start: normal.start });
+              ? t("Rejected: {start} can’t become the whole word.", { start })
+              : t("Rejected: {start} can’t become empty.", { start });
           if (act.state !== undefined)
             return act.on === end
               ? t("Rejected: the word ends too early for state {state}.", {
@@ -252,28 +258,28 @@ export function parseWord(
                 })
               : t("Rejected: state {state} has nothing for {symbol}.", {
                   state: act.state,
-                  symbol: act.on,
+                  symbol: asSymbol(act.on),
                 });
           if (act.top === undefined)
             return t("Rejected: the tree is complete, but {symbol} is left.", {
-              symbol: act.on,
+              symbol: asSymbol(act.on),
             });
           if (grammar.variables.has(act.top))
             return act.on === end
               ? t("Rejected: the word ends, and {variable} can’t become empty.", {
-                  variable: act.top,
+                  variable: asSymbol(act.top),
                 })
               : t("Rejected: {variable} has no rule for {symbol}.", {
-                  variable: act.top,
-                  symbol: act.on,
+                  variable: asSymbol(act.top),
+                  symbol: asSymbol(act.on),
                 });
           return act.on === end
             ? t("Rejected: the word ends where {symbol} should be.", {
-                symbol: act.top,
+                symbol: asSymbol(act.top),
               })
             : t("Rejected: {found} is where {symbol} should be.", {
-                found: act.on,
-                symbol: act.top,
+                found: asSymbol(act.on),
+                symbol: asSymbol(act.top),
               });
       }
     };
@@ -287,6 +293,7 @@ export function parseWord(
       at: (index) => {
         const { read, stack, act } = parse.moments[index];
         const input: Row = {
+          label: t("Input"),
           cells: [...word, ...(end === null ? [] : [end])].map((symbol, i) => ({
             symbol,
             look:
@@ -318,7 +325,9 @@ export function parseWord(
                 ]
               : []),
           ],
-          text: index === length ? say(act) : stepText(index, length, say(act)),
+          ...(index === length
+            ? { text: say(act) }
+            : stepText(index, length, say(act))),
         };
       },
     };
@@ -328,8 +337,10 @@ export function parseWord(
   }
 }
 
-const stepText = (step: number, count: number, text: string) =>
-  `${t("Step {step} of {count}.", { step: step + 1, count })} ${text}`;
+const stepText = (step: number, count: number, text: string): Telling => ({
+  lead: t("Step {step} of {count}.", { step: step + 1, count }),
+  text,
+});
 
 /** Fewer lines than the parser itself tries: this runs for every word at once. */
 const QUICK = 6_000;

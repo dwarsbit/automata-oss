@@ -3,14 +3,15 @@
 ## 0.1.0 (unreleased)
 
 - **Automata** is our app for automata, grammars and L-systems, in your browser at automata.scholarkit.app.
-- **Automata**: draw finite automata, pushdown automata and Turing machines with up to five tapes. Keep a list of words with each one, see which are accepted, and follow a word step by step.
+- **Automata**: draw finite automata, pushdown automata and Turing machines with up to five tapes. Keep the words to test with each one, see which are accepted, and follow a word step by step.
+- **Fill the window**: give a large automaton the whole window, with its words and steps at hand.
 - **Regular expressions**: make an automaton from an expression, and an expression from an automaton.
 - **Grammars**: write rules and parse words with LL(1), SLR(1), CYK or brute force. The table, the stack and the parse tree go along with every step, and an ambiguous word shows both its trees.
 - **Convert**: make an automaton deterministic or as small as possible, go between automata, expressions and grammars, and bring a grammar in Chomsky normal form, without left recursion or left factored. Every step says what happens and why.
-- **Practice**: hide the steps of a conversion and do it yourself. **Check** shows a word you got wrong.
+- **Try it yourself**: hide the steps of a conversion and do it yourself. **Check** shows a word you got wrong.
 - **Compare with…**: check whether two automata, grammars or expressions have the same words.
 - **L-systems**: grow plants and curves round by round, with rules that go by chance or by what is around a symbol.
 - **Export…**: LaTeX code for Polemic, a picture for Cursive, or a file as SVG, PNG or PDF.
-- **Save**: with a Scholarkit account, save your work to a project in Cursive, Polemic or Binder, on every plan. Open it again with **Open… → From a project…**, or with **Open in Automata** in Cursive and Binder.
+- **Save**: with a Scholarkit account, save your work to a project in Cursive, Polemic or Binder, on every plan. Open it again with **Open from a project…**, or with **Open in Automata** in Cursive and Binder.
 - **JFLAP**: open and save `.jff` files.
 - **Copy link**: send someone a copy of your automaton, grammar or L-system.

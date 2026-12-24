@@ -26,6 +26,7 @@ import {
 } from "@scholarkit/automata";
 import type { Looks } from "@/components/Drawing";
 import { grammarPlan, toGrammarPlan } from "./grammar-conversion";
+import { asExpression, asName, asWord } from "./math";
 import { listed } from "./words";
 
 /** An automaton as one step of a conversion shows it. */
@@ -41,6 +42,8 @@ export interface Sight {
 /** The rules of a grammar as one step of a conversion shows them. */
 export interface Listing {
   title: string;
+  /** Whether a symbol can be longer than a character. */
+  spaced: boolean;
   rules: Array<{ text: string; look?: "new" | "gone" | "hot" }>;
 }
 
@@ -67,11 +70,17 @@ export interface Plan {
   result: FaDoc | PdaDoc | GrammarDoc | string;
 }
 
-const setOf = (names: readonly string[]) => `{${names.join(", ")}}`;
+const setOf = (names: readonly string[]) => asName(`{${names.join(", ")}}`);
 
 const namesOf = (doc: Pick<FaDoc, "states">) => {
   const names = new Map(doc.states.map((state) => [state.id, state.name]));
   return (id: string) => names.get(id) ?? id;
+};
+
+/** The same, to fill in in a sentence. */
+const saidOf = (doc: Pick<FaDoc, "states">) => {
+  const name = namesOf(doc);
+  return (id: string) => asName(name(id));
 };
 
 const whole = (doc: FaDoc): Pick<Sight, "states" | "edges" | "start"> => ({
@@ -101,12 +110,12 @@ export function planOf(doc: ConversionDoc): Plan {
 
 function dfaPlan(source: FaDoc): Plan {
   const { dfa, sets, symbols, steps } = toDfa(source);
-  const name = namesOf(source);
-  const big = namesOf(dfa);
+  const name = saidOf(source);
+  const big = saidOf(dfa);
   const placed = new Map(edgesOf(dfa).map((edge) => [edge.key, edge]));
   const box = padded(boundsOf(dfa.states, [...placed.values()], dfa.start));
   const accepting = new Set(source.states.filter((s) => s.accept).map((s) => s.id));
-  const members = (id: string) => setOf(sets[id].map(name));
+  const members = (id: string) => setOf(sets[id].map(namesOf(source)));
   const all = whole(source);
 
   /** The DFA after a number of steps, with the next one dashed. */
@@ -138,12 +147,15 @@ function dfaPlan(source: FaDoc): Plan {
     const { states } = grown(count);
     const step = steps[count];
     return {
-      head: [t("State"), ...symbols.map((symbol) => t("on {symbol}", { symbol }))],
+      head: [
+        t("State"),
+        ...symbols.map((symbol) => t("on {symbol}", { symbol: asWord(symbol) })),
+      ],
       rows: states.map((state) => ({
         hot: state.id === step?.from,
         quiet: step?.isNew && step.to === state.id,
         cells: [
-          `${state.name} ${members(state.id)}`,
+          `${big(state.id)} ${members(state.id)}`,
           ...symbols.map((symbol) => {
             const at = steps.findIndex(
               (s) => s.from === state.id && s.symbol === symbol,
@@ -227,7 +239,7 @@ function dfaPlan(source: FaDoc): Plan {
           t("From {name}, which stands for {set}, on {symbol}: {moves}.", {
             name: big(from),
             set: members(from),
-            symbol,
+            symbol: asWord(symbol),
             moves: listed(goes),
           }),
           ...(through.length
@@ -259,7 +271,7 @@ function dfaPlan(source: FaDoc): Plan {
 
 function minimalPlan(source: FaDoc): Plan {
   const { dfa, steps } = minimize(source);
-  const name = namesOf(source);
+  const name = saidOf(source);
   const all = whole(source);
   const names = (ids: readonly string[]) =>
     ids.map((id) => (id === NOWHERE ? t("nowhere") : name(id)));
@@ -360,7 +372,7 @@ function minimalPlan(source: FaDoc): Plan {
           "Look at group {number} on {symbol}: {moves}. They act differently, so the group falls apart.",
           {
             number: groups.indexOf(group) + 1,
-            symbol,
+            symbol: asWord(symbol),
             moves: listed(
               parts.map((part) =>
                 tn(
@@ -407,7 +419,7 @@ function expressionPlan(source: FaDoc): Plan {
   const { expression, steps } = toExpression(source);
   const written = writeExpression(expression);
   const first = steps[0].view;
-  const name = namesOf(first);
+  const name = saidOf(first);
   const sight = sightOf(first);
   const box = padded(boundsOf(sight.states, sight.edges, sight.start));
   return {
@@ -456,7 +468,7 @@ function expressionPlan(source: FaDoc): Plan {
               rows: {
                 head: [t("From"), t("To"), t("Expression")],
                 rows: changed.map(({ from, to, on }) => ({
-                  cells: [name(from), name(to), writeExpression(on)],
+                  cells: [name(from), name(to), asExpression(writeExpression(on))],
                 })),
               },
             }
@@ -484,7 +496,7 @@ function nfaPlan(source: string): Plan {
             t("Done. Every transition has one symbol or ε, so this is an automaton."),
           ),
         };
-      const expression = writeExpression(step.on);
+      const expression = asExpression(writeExpression(step.on));
       const text = {
         either: t(
           "{expression} is a choice. Each part gets a transition of its own, between the same states.",

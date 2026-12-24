@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/editor.png" alt="An automaton with three states in Automata, halfway through reading the word 10101, with the words to test on the right" width="800">
+  <img src="assets/readme/editor.png" alt="An automaton with three states in Automata, halfway through reading the word 10101, with the words to test above it" width="800">
 </p>
 
 Automata is an app for courses on formal languages and compilers. Draw an
@@ -44,7 +44,7 @@ It runs in the browser, at
 - **Convert**: between automata, regular expressions and grammars, and
   grammars into Chomsky normal form, without left recursion or left
   factored. Every step is explained.
-- **Practice**: do a conversion yourself and have it checked.
+- **Try it yourself**: do a conversion yourself and have it checked.
 - **Compare**: find a word that two automata, grammars or expressions
   disagree on.
 - **L-systems**: grow plants and curves from a few rules.

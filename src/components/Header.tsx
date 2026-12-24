@@ -1,30 +1,41 @@
 import { t } from "@scholarkit/i18n";
 import { showMenu, type MenuItem } from "@scholarkit/menu";
 import { useTheme } from "@scholarkit/settings";
-import { toLink, type Doc } from "@scholarkit/automata";
+import { newId, toLink, type Doc } from "@scholarkit/automata";
 import { OpenWork, useAccount } from "@scholarkit/project-files";
-import { Ellipsis, FolderOpen, Link, Redo2, Save, Send, Undo2 } from "lucide-react";
+import {
+  ChevronDown,
+  Ellipsis,
+  Link,
+  Plus,
+  Redo2,
+  Save,
+  Send,
+  Undo2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { exportsOf } from "@/lib/exports";
 import { isSaveKey, MOD, SHIFT_MOD } from "@/lib/keys";
 import { openFile } from "@/lib/open-file";
 import { openWork, server } from "@/lib/projects";
 import {
+  add,
   canRedo,
   canUndo,
-  change,
+  close,
   home,
   keepNow,
   linkTo,
   redo,
+  show,
   undo,
 } from "@/lib/shelf";
 import { theme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
-import { kindLabel } from "@/lib/words";
+import { viewsOf, type View } from "@/lib/view";
 import { ExportDialog } from "./ExportDialog";
 import { Logo } from "./Logo";
-import { Avatar, SavedIn, Saving } from "./Save";
+import { Avatar, Saving } from "./Save";
 import { IconButton } from "./ZoomButtons";
 
 /** The same in every language. */
@@ -37,7 +48,28 @@ const DOCS = "https://scholarkit.app/docs/automata/";
 /** A browser and most chat apps cut a longer link off. */
 const LONGEST_LINK = 30_000;
 
-export function Header({ doc }: { doc: Doc | undefined }) {
+const titleOf = (doc: Doc) => doc.name || t("Untitled");
+
+/** Closes a document, with a way back. */
+export function shut(doc: Doc) {
+  const back = close(doc.id);
+  toast({
+    text: t("Closed “{name}”", { name: titleOf(doc) }),
+    action: { label: t("Undo"), run: back },
+  });
+}
+
+export function Header({
+  docs,
+  doc,
+  view,
+  onView,
+}: {
+  docs: readonly Doc[];
+  doc: Doc | undefined;
+  view: View;
+  onView: (view: View) => void;
+}) {
   const [exporting, setExporting] = useState(false);
   // Someone who signed in to save comes back to go on with that.
   const [saving, setSaving] = useState<{ elsewhere: boolean } | null>(() =>
@@ -81,10 +113,6 @@ export function Header({ doc }: { doc: Doc | undefined }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const openMenu: MenuItem[] = [
-    { label: t("From a project…"), onSelect: () => setOpening(true) },
-    { label: t("A .jff file…"), onSelect: () => void openFile() },
-  ];
   const copyLink = async (own: Doc) => {
     const link = linkTo(toLink(own));
     if (link.length > LONGEST_LINK)
@@ -130,33 +158,83 @@ export function Header({ doc }: { doc: Doc | undefined }) {
     { label: t("Go to Scholarkit"), onSelect: open(SCHOLARKIT) },
   ];
 
+  /** What is behind the name: the other open documents, and what to do with this one. */
+  const work = (own: Doc): MenuItem[] => [
+    ...docs.map((one) => ({
+      label: titleOf(one),
+      checked: one.id === own.id,
+      onSelect: () => show(one.id),
+    })),
+    "separator",
+    { label: t("Copy link"), onSelect: () => void copyLink(own) },
+    {
+      label: t("Duplicate"),
+      onSelect: () =>
+        add({ ...own, id: newId(), name: t("{name}, copy", { name: titleOf(own) }) }),
+    },
+    { label: t("Close “{name}”", { name: titleOf(own) }), onSelect: () => shut(own) },
+  ];
+  const below = (
+    event: React.MouseEvent<HTMLElement>,
+    entries: MenuItem[],
+    end = false,
+  ) => {
+    const { left, right, bottom } = event.currentTarget.getBoundingClientRect();
+    showMenu({ x: end ? right : left, y: bottom + 4, end, entries });
+  };
+  const views = doc ? viewsOf(doc) : [];
+
   return (
     <header className="bar">
-      <Logo />
-      <span className="bar-name">{NAME}</span>
+      <button
+        type="button"
+        className="bar-home"
+        title={t("All your work")}
+        onClick={() => show(null)}
+      >
+        <Logo />
+        <span className="bar-name">{NAME}</span>
+      </button>
       {doc && (
         <>
           <span className="bar-slash" aria-hidden>
             /
           </span>
-          <span className="bar-title" data-value={doc.name || " "}>
-            <input
-              aria-label={t("Name")}
-              value={doc.name}
-              maxLength={120}
-              size={1}
-              onChange={(event) => change({ ...doc, name: event.target.value }, "name")}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === "Escape")
-                  event.currentTarget.blur();
-              }}
-            />
-          </span>
-          <span className="bar-kind">{kindLabel(doc)}</span>
+          <button
+            type="button"
+            className="bar-switch"
+            aria-haspopup="menu"
+            onClick={(event) => below(event, work(doc))}
+          >
+            <span>{titleOf(doc)}</span>
+            <ChevronDown aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="button is-quiet bar-new"
+            aria-label={t("New")}
+            onClick={() => show(null)}
+          >
+            <Plus aria-hidden />
+            <span>{t("New")}</span>
+          </button>
         </>
       )}
-      <span className="flex-1" />
-      {doc && <SavedIn doc={doc} />}
+      {views.length > 0 && (
+        <div className="segments bar-views" role="group" aria-label={t("View")}>
+          {views.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === view}
+              onClick={() => onView(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <span className="bar-space" />
       {doc && (
         <>
           <span className="bar-history">
@@ -179,20 +257,7 @@ export function Header({ doc }: { doc: Doc | undefined }) {
           </span>
           <button
             type="button"
-            className="button bar-open"
-            onClick={(event) => {
-              if (!account) return void openFile();
-              const { left, bottom } = event.currentTarget.getBoundingClientRect();
-              showMenu({ x: left, y: bottom + 4, entries: openMenu });
-            }}
-            aria-label={t("Open…")}
-          >
-            <FolderOpen aria-hidden />
-            <span>{t("Open…")}</span>
-          </button>
-          <button
-            type="button"
-            className="button"
+            className="button bar-link"
             onClick={() => void copyLink(doc)}
             aria-label={t("Copy link")}
           >
@@ -221,13 +286,7 @@ export function Header({ doc }: { doc: Doc | undefined }) {
         </>
       )}
       <Avatar account={account} onSignOut={signOut} />
-      <IconButton
-        label={t("More")}
-        onClick={(event) => {
-          const { right, bottom } = event.currentTarget.getBoundingClientRect();
-          showMenu({ x: right, y: bottom + 4, end: true, entries: menu });
-        }}
-      >
+      <IconButton label={t("More")} onClick={(event) => below(event, menu, true)}>
         <Ellipsis aria-hidden />
       </IconButton>
       {exporting && doc && (

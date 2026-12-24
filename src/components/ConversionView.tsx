@@ -11,15 +11,18 @@ import {
   type Doc,
   type FaDoc,
 } from "@scholarkit/automata";
-import { ChevronLeft, Copy } from "lucide-react";
+import { ChevronLeft, Copy, PencilLine } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { planOf, type Listing, type Rows, type Sight } from "@/lib/conversion";
 import { expressionProblem } from "@/lib/expressions";
+import { asName, asWord } from "@/lib/math";
 import { add, change } from "@/lib/shelf";
 import { toast } from "@/lib/toast";
 import { named } from "@/lib/words";
 import { Editor } from "./Editor";
-import { Section } from "./Panel";
+import { Expression, Said, Side } from "./Maths";
+import { Part, Sheet } from "./Sheet";
+import { Note } from "./StepNote";
 import { Viewer } from "./Viewer";
 
 /** A conversion: what it starts from, what it makes, and each step in words. */
@@ -34,12 +37,14 @@ export function ConversionView({ doc }: { doc: ConversionDoc }) {
 
   if (practice || writing)
     return (
-      <div className="view">
-        <div className="stage is-split">
+      <Sheet doc={doc} wide>
+        <div className="panes">
           {typeof doc.source === "string" ? (
-            <div className="pane is-expression">
+            <div className="pane">
               <h2>{t("The expression")}</h2>
-              <code>{doc.source}</code>
+              <div className="figure is-expression">
+                <Expression>{doc.source}</Expression>
+              </div>
             </div>
           ) : (
             <Pane sight={plan.at(plan.length).left} title={t("The automaton")} />
@@ -47,120 +52,113 @@ export function ConversionView({ doc }: { doc: ConversionDoc }) {
           {practice && (
             <div className="pane">
               <h2>{t("Yours")}</h2>
-              <Editor
-                doc={practice}
-                label={t("Your automaton")}
-                onChange={(next, key) =>
-                  change(
-                    { ...doc, practice: next as FaDoc } as Doc,
-                    key && `practice-${key}`,
-                  )
-                }
-              />
+              <div className="figure is-automaton">
+                <Editor
+                  doc={practice}
+                  label={t("Your automaton")}
+                  onChange={(next, key) =>
+                    change(
+                      { ...doc, practice: next as FaDoc } as Doc,
+                      key && `practice-${key}`,
+                    )
+                  }
+                />
+              </div>
             </div>
           )}
         </div>
-        <aside className="panel">
-          <div className="panel-body">
-            {practice ? (
-              <Practice
-                doc={doc}
-                practice={practice}
-                target={plan.result as FaDoc}
-                onStop={() => change({ ...doc, practice: undefined } as Doc)}
-              />
-            ) : (
-              <WriteIt source={doc.source as FaDoc} onStop={() => setWriting(false)} />
-            )}
-          </div>
-        </aside>
-      </div>
+        {practice ? (
+          <Practice
+            doc={doc}
+            practice={practice}
+            target={plan.result as FaDoc}
+            onStop={() => change({ ...doc, practice: undefined } as Doc)}
+          />
+        ) : (
+          <WriteIt source={doc.source as FaDoc} onStop={() => setWriting(false)} />
+        )}
+      </Sheet>
     );
 
   const finished = step === plan.length;
   const practiceNote = practiceText(doc);
   return (
-    <div className="view">
-      <div className="stage is-split">
+    <Sheet
+      doc={doc}
+      wide={page.right !== undefined}
+      aside={
+        practiceNote && (
+          <button
+            type="button"
+            className="button"
+            title={practiceNote}
+            onClick={() =>
+              doc.to === "expression"
+                ? setWriting(true)
+                : change({ ...doc, practice: emptyAutomaton("fa", doc.name) } as Doc)
+            }
+          >
+            <PencilLine aria-hidden />
+            {t("Try it yourself")}
+          </button>
+        )
+      }
+    >
+      <div className="panes">
         <Pane sight={page.left} />
         {page.right && <Pane sight={page.right} />}
       </div>
-      <aside className="panel">
-        <div className="panel-body">
-          <Section
-            title={
-              finished
-                ? t("Finished")
-                : t("Step {step} of {count}", { step: step + 1, count: plan.length })
-            }
-          >
-            <p className="step-text" role="status">
-              {page.text}
-            </p>
-            {finished && typeof plan.result === "string" && (
-              <Expression text={plan.result} />
-            )}
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="button"
-                disabled={step === 0}
-                onClick={() => go(step - 1)}
-              >
-                <ChevronLeft aria-hidden />
-                {t("Back")}
-              </button>
-              {finished ? (
-                typeof plan.result !== "string" && (
-                  <OpenResult name={doc.name} result={plan.result} />
-                )
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="button is-primary"
-                    onClick={() => go(step + 1)}
-                  >
-                    {page.next}
-                  </button>
-                  <button
-                    type="button"
-                    className="button is-quiet"
-                    onClick={() => go(plan.length)}
-                  >
-                    {t("Finish")}
-                  </button>
-                </>
-              )}
-            </div>
-          </Section>
-          {page.rows && (
-            <Section>
-              <Table {...page.rows} />
-            </Section>
-          )}
-          {practiceNote && (
-            <Section title={t("Try it yourself")}>
-              <p className="mb-2.5">{practiceNote}</p>
-              <button
-                type="button"
-                className="button"
-                onClick={() =>
-                  doc.to === "expression"
-                    ? setWriting(true)
-                    : change({
-                        ...doc,
-                        practice: emptyAutomaton("fa", doc.name),
-                      } as Doc)
-                }
-              >
-                {t("Practice this conversion")}
-              </button>
-            </Section>
-          )}
-        </div>
-      </aside>
-    </div>
+      <Note
+        lead={
+          finished
+            ? undefined
+            : t("Step {step} of {count}.", { step: step + 1, count: plan.length })
+        }
+        text={page.text}
+        after={
+          finished && typeof plan.result === "string" && <Result text={plan.result} />
+        }
+      >
+        <button
+          type="button"
+          className="button"
+          disabled={step === 0}
+          onClick={() => go(step - 1)}
+        >
+          <ChevronLeft aria-hidden />
+          {t("Back")}
+        </button>
+        {finished ? (
+          typeof plan.result !== "string" && (
+            <OpenResult name={doc.name} result={plan.result} />
+          )
+        ) : (
+          <>
+            <button
+              type="button"
+              className="button is-primary"
+              onClick={() => go(step + 1)}
+            >
+              <span>
+                <Said>{page.next}</Said>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="button is-quiet"
+              onClick={() => go(plan.length)}
+            >
+              {t("Finish")}
+            </button>
+          </>
+        )}
+      </Note>
+      {page.rows && (
+        <Part>
+          <Table {...page.rows} />
+        </Part>
+      )}
+    </Sheet>
   );
 }
 
@@ -191,35 +189,40 @@ function Pane({
   return (
     <div className="pane">
       {title && <h2>{title}</h2>}
-      <Viewer
-        states={sight.states}
-        edges={sight.edges}
-        start={sight.start}
-        looks={sight.looks}
-        box={sight.box}
-        label={title ?? t("The automaton")}
-      />
+      <div className="figure is-automaton">
+        <Viewer
+          states={sight.states}
+          edges={sight.edges}
+          start={sight.start}
+          looks={sight.looks}
+          box={sight.box}
+          label={title ?? t("The automaton")}
+        />
+      </div>
     </div>
   );
 }
 
 const LOOKS = { new: msg("new"), gone: msg("goes away"), hot: msg("this step") };
 
-function RulePane({ title, rules }: Listing) {
+function RulePane({ title, spaced, rules }: Listing) {
   const ref = useRef<HTMLOListElement>(null);
   // The rules this step is about are in sight, also in a long list.
   useEffect(() => {
-    ref.current
-      ?.querySelector("[data-look]")
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const list = ref.current;
+    const own = list?.querySelector<HTMLElement>("[data-look]");
+    if (!list || !own) return;
+    const [top, end] = [own.offsetTop, own.offsetTop + own.offsetHeight];
+    if (top < list.scrollTop || end > list.scrollTop + list.clientHeight)
+      list.scrollTo({ top: top - list.clientHeight / 3, behavior: "smooth" });
   }, [rules]);
   return (
-    <div className="pane is-rules">
+    <div className="pane">
       <h2>{title}</h2>
-      <ol ref={ref}>
+      <ol className="figure is-rules" ref={ref}>
         {rules.map(({ text, look }, i) => (
           <li key={i} data-look={look}>
-            <code>{text}</code>
+            <Side spaced={spaced}>{text}</Side>
             {look && <span className="sr-only">{t(LOOKS[look])}</span>}
           </li>
         ))}
@@ -228,10 +231,12 @@ function RulePane({ title, rules }: Listing) {
   );
 }
 
-function Expression({ text }: { text: string }) {
+function Result({ text }: { text: string }) {
   return (
     <div className="expression">
-      <code>{text}</code>
+      <span className="select-text">
+        <Expression>{text}</Expression>
+      </span>
       <button
         type="button"
         className="button"
@@ -273,7 +278,9 @@ function Table({ head, rows }: Rows) {
         <thead>
           <tr>
             {head.map((cell) => (
-              <th key={cell}>{cell}</th>
+              <th key={cell}>
+                <Said>{cell}</Said>
+              </th>
             ))}
           </tr>
         </thead>
@@ -281,7 +288,15 @@ function Table({ head, rows }: Rows) {
           {rows.map(({ cells, hot, quiet, hotCell }, i) => (
             <tr key={i} data-hot={hot || undefined} data-quiet={quiet || undefined}>
               {cells.map((cell, j) => (
-                <td key={j}>{j === hotCell ? <mark>{cell}</mark> : cell}</td>
+                <td key={j}>
+                  {j === hotCell ? (
+                    <mark>
+                      <Said>{cell}</Said>
+                    </mark>
+                  ) : (
+                    <Said>{cell}</Said>
+                  )}
+                </td>
               ))}
             </tr>
           ))}
@@ -296,16 +311,19 @@ interface Outcome {
   text: string;
 }
 
-const differs = (word: string, yours: boolean): Outcome => ({
-  good: false,
-  text: yours
-    ? t("Not yet: yours accepts {word}, and it should reject it.", {
-        word: named(word),
-      })
-    : t("Not yet: yours rejects {word}, and it should accept it.", {
-        word: named(word),
-      }),
-});
+const differs = (word: string, yours: boolean): Outcome => {
+  const shown = word ? asWord(word) : named(word);
+  return {
+    good: false,
+    text: yours
+      ? t("Not yet: yours accepts {word}, and it should reject it.", {
+          word: shown,
+        })
+      : t("Not yet: yours rejects {word}, and it should accept it.", {
+          word: shown,
+        }),
+  };
+};
 
 /** Checks the reader's automaton, and says one thing to look at. */
 function checkPractice(doc: ConversionDoc, yours: FaDoc, target: FaDoc): Outcome {
@@ -314,15 +332,16 @@ function checkPractice(doc: ConversionDoc, yours: FaDoc, target: FaDoc): Outcome
   const choice = doc.to === "nfa" ? null : choiceIn(yours);
   if (choice) {
     const state = yours.states.find(({ id }) => id === choice.state)?.name ?? "";
+    const values = {
+      state: asName(state),
+      symbol: "symbol" in choice ? asWord(choice.symbol) : "",
+    };
     return {
       good: false,
       text:
         choice.why === "empty"
-          ? t("Not yet: a DFA has no transitions on ε, and {state} does.", { state })
-          : t("Not yet: {state} has more than one transition on {symbol}.", {
-              state,
-              symbol: choice.symbol,
-            }),
+          ? t("Not yet: a DFA has no transitions on ε, and {state} does.", values)
+          : t("Not yet: {state} has more than one transition on {symbol}.", values),
     };
   }
   const result = compareFa(yours, target);
@@ -353,31 +372,31 @@ function Practice({
   const [checked, setChecked] = useState<{ of: FaDoc; outcome: Outcome } | null>(null);
   const outcome = checked?.of === practice ? checked.outcome : null;
   return (
-    <Section title={t("Practice")}>
-      <p>
-        {doc.to === "minimal"
+    <Note
+      lead={t("Practice.")}
+      text={
+        doc.to === "minimal"
           ? t("Draw the smallest DFA that accepts the same words.")
           : doc.to === "dfa"
             ? t("Draw a DFA that accepts the same words.")
-            : t("Draw an automaton that accepts the words of the expression.")}
-      </p>
-      {outcome && <OutcomeLine {...outcome} />}
-      <div className="mt-3.5 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="button is-primary"
-          disabled={!practice.states.length}
-          onClick={() =>
-            setChecked({ of: practice, outcome: checkPractice(doc, practice, target) })
-          }
-        >
-          {t("Check")}
-        </button>
-        <button type="button" className="button" onClick={onStop}>
-          {t("Show the steps")}
-        </button>
-      </div>
-    </Section>
+            : t("Draw an automaton that accepts the words of the expression.")
+      }
+      after={outcome && <OutcomeLine {...outcome} />}
+    >
+      <button
+        type="button"
+        className="button is-primary"
+        disabled={!practice.states.length}
+        onClick={() =>
+          setChecked({ of: practice, outcome: checkPractice(doc, practice, target) })
+        }
+      >
+        {t("Check")}
+      </button>
+      <button type="button" className="button" onClick={onStop}>
+        {t("Show the steps")}
+      </button>
+    </Note>
   );
 }
 
@@ -403,45 +422,48 @@ function WriteIt({ source, onStop }: { source: FaDoc; onStop: () => void }) {
     }
   };
   return (
-    <Section title={t("Practice")}>
-      <p>{t("Write an expression for the words this automaton accepts.")}</p>
-      <form
-        className="mt-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          check();
-        }}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        check();
+      }}
+    >
+      <Note
+        lead={t("Practice.")}
+        text={t("Write an expression for the words this automaton accepts.")}
+        after={
+          <>
+            <input
+              autoFocus
+              className="field math mt-2.5 w-full"
+              aria-label={t("Regular expression")}
+              placeholder="(0|1)*01"
+              value={text}
+              maxLength={500}
+              spellCheck={false}
+              autoCapitalize="none"
+              onChange={(event) => {
+                setText(event.target.value);
+                setOutcome(null);
+              }}
+            />
+            {outcome && <OutcomeLine {...outcome} />}
+          </>
+        }
       >
-        <input
-          autoFocus
-          className="field mono w-full"
-          aria-label={t("Regular expression")}
-          placeholder="(0|1)*01"
-          value={text}
-          maxLength={500}
-          spellCheck={false}
-          autoCapitalize="none"
-          onChange={(event) => {
-            setText(event.target.value);
-            setOutcome(null);
-          }}
-        />
-        {outcome && <OutcomeLine {...outcome} />}
-        <div className="mt-3.5 flex flex-wrap gap-2">
-          <button type="submit" className="button is-primary" disabled={!text.trim()}>
-            {t("Check")}
-          </button>
-          <button type="button" className="button" onClick={onStop}>
-            {t("Show the steps")}
-          </button>
-        </div>
-      </form>
-    </Section>
+        <button type="submit" className="button is-primary" disabled={!text.trim()}>
+          {t("Check")}
+        </button>
+        <button type="button" className="button" onClick={onStop}>
+          {t("Show the steps")}
+        </button>
+      </Note>
+    </form>
   );
 }
 
 const OutcomeLine = ({ good, text }: Outcome) => (
-  <p role="status" className="outcome mt-3" data-good={good || undefined}>
-    {text}
+  <p role="status" className="outcome mt-2.5" data-good={good || undefined}>
+    <Said>{text}</Said>
   </p>
 );

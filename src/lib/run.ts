@@ -9,6 +9,7 @@ import {
   type AutomatonDoc,
   type Verdict,
 } from "@scholarkit/automata";
+import { asName, asWord } from "./math";
 import { listed } from "./words";
 
 export interface Cell {
@@ -22,13 +23,18 @@ export interface Row {
   cells: Cell[];
 }
 
+/** What happens in a step, in words; the lead says how far it is. */
+export interface Telling {
+  lead?: string;
+  text: string;
+}
+
 /** One moment of a run, to draw. */
-export interface Moment {
+export interface Moment extends Telling {
   states: ReadonlySet<string>;
   /** The arrows just followed, by `edgeKey`. */
   edges: ReadonlySet<string>;
   rows: Row[];
-  text: string;
 }
 
 /** Steps to go through under the drawing. */
@@ -36,7 +42,7 @@ export interface Playable {
   verdict: Verdict;
   /** How many steps there are; `at` takes 0 to here. */
   length: number;
-  at: (index: number) => Pick<Moment, "rows" | "text">;
+  at: (index: number) => Pick<Moment, "rows" | "lead" | "text">;
 }
 
 export interface Run extends Playable {
@@ -67,7 +73,7 @@ export function verdictLabel(verdict: Verdict): string {
 }
 
 export function runOf(doc: AutomatonDoc, word: string): Run {
-  const name = new Map(doc.states.map((state) => [state.id, state.name]));
+  const name = new Map(doc.states.map((state) => [state.id, asName(state.name)]));
   const accepts = new Set(doc.states.filter((s) => s.accept).map((s) => s.id));
   const inputRow = (read: number): Row => ({
     cells: symbols(word).map((symbol, i) => ({
@@ -105,7 +111,7 @@ export function runOf(doc: AutomatonDoc, word: string): Run {
         let text = here.size
           ? t("In {states}.", { states })
           : t("No transition on {symbol}: rejected.", {
-              symbol: chars[index - 1] ?? "",
+              symbol: asWord(chars[index - 1] ?? ""),
             });
         if (index === chars.length && here.size) {
           const accepting = [...here].filter((id) => accepts.has(id));
@@ -121,7 +127,8 @@ export function runOf(doc: AutomatonDoc, word: string): Run {
           states: here,
           edges,
           rows: [inputRow(index)],
-          text: `${chars.length ? `${progress(index)} ` : ""}${text}`,
+          ...(chars.length ? { lead: progress(index) } : {}),
+          text,
         };
       },
     };
@@ -167,10 +174,9 @@ export function runOf(doc: AutomatonDoc, word: string): Run {
               })),
             },
           ],
-          text:
-            index === length
-              ? ending(verdict, label)
-              : `${progress(read)} ${t("In {states}.", { states: label })}`,
+          ...(index === length
+            ? { text: ending(verdict, label) }
+            : { lead: progress(read), text: t("In {states}.", { states: label }) }),
         };
       },
     };
@@ -202,10 +208,12 @@ export function runOf(doc: AutomatonDoc, word: string): Run {
             })),
           };
         }),
-        text:
-          index === length
-            ? ending(verdict, label)
-            : `${t("Step {step} of {count}.", { step: index, count: length })} ${t("In {states}.", { states: label })}`,
+        ...(index === length
+          ? { text: ending(verdict, label) }
+          : {
+              lead: t("Step {step} of {count}.", { step: index, count: length }),
+              text: t("In {states}.", { states: label }),
+            }),
       };
     },
   };

@@ -24,6 +24,7 @@ import {
   type Rules,
 } from "@scholarkit/automata";
 import type { Listing, Page, Plan, Rows } from "./conversion";
+import { asName, asSide, asWord } from "./math";
 import { listed } from "./words";
 
 const same = (a: Rule, b: Rule) =>
@@ -64,6 +65,7 @@ function rulesPlan(
     look?: (rule: Rule) => Listing["rules"][number]["look"],
   ): Listing => ({
     title,
+    spaced,
     rules: rules.map((rule) => ({
       text: writeRule(rule, { variables }, spaced),
       look: look?.(rule),
@@ -97,7 +99,7 @@ function rulesPlan(
         right: listing(step.after, t("After this step"), (rule) =>
           has(before.rules, rule) ? undefined : "new",
         ),
-        text: rewritingText(step, (side) =>
+        text: rewritingText(step, asSide(spaced), (side) =>
           writeSide(side, step.after.variables, spaced),
         ),
         next: t("Go on"),
@@ -106,23 +108,28 @@ function rulesPlan(
   };
 }
 
-function rewritingText(step: Rewriting, side: (symbols: string[]) => string): string {
+function rewritingText(
+  step: Rewriting,
+  /** Sets rules and variables in math type. */
+  set: (text: string) => string,
+  side: (symbols: string[]) => string,
+): string {
   switch (step.why) {
     case "start":
       return t(
         "{variable} can become empty and is also used inside a rule. The new start variable {fresh} keeps the two apart.",
-        { variable: step.variable, fresh: step.fresh },
+        { variable: set(step.variable), fresh: set(step.fresh) },
       );
     case "empty":
       return [
         t(
           "{variables} can become empty. Write every rule that uses them with and without them, and drop the empty rules.",
-          { variables: listed(step.about) },
+          { variables: listed(step.about.map(set)) },
         ),
         ...(step.after.rules.some(({ right }) => !right.length)
           ? [
               t("Only {start} keeps one, for the empty word.", {
-                start: step.after.start,
+                start: set(step.after.start),
               }),
             ]
           : []),
@@ -132,51 +139,51 @@ function rewritingText(step: Rewriting, side: (symbols: string[]) => string): st
         step.about.length,
         "{rules} only swaps one variable for another. Copy the rules of the second one in its place.",
         "{rules} only swap one variable for another. Copy the rules of the second one in their place.",
-        { rules: listed(step.about) },
+        { rules: listed(step.about.map(set)) },
       );
     case "barren":
       return tn(
         step.about.length,
         "{variables} never becomes a word, so every rule with it can go.",
         "{variables} never become a word, so every rule with them can go.",
-        { variables: listed(step.about) },
+        { variables: listed(step.about.map(set)) },
       );
     case "unreachable":
       return tn(
         step.about.length,
         "Nothing leads from {start} to {variables}, so its rules can go.",
         "Nothing leads from {start} to {variables}, so their rules can go.",
-        { variables: listed(step.about), start: step.after.start },
+        { variables: listed(step.about.map(set)), start: set(step.after.start) },
       );
     case "terminals":
       return t(
         "A right side of two or more symbols may only have variables. So each terminal in one gets a variable: {rules}.",
-        { rules: listed(step.about) },
+        { rules: listed(step.about.map(set)) },
       );
     case "long":
       return tn(
         step.about.length,
         "A right side may have two symbols at most. Cut the longer ones in two, with the new variable {variables} for the rest.",
         "A right side may have two symbols at most. Cut the longer ones in two, with the new variables {variables} for the rest.",
-        { variables: listed(step.about) },
+        { variables: listed(step.about.map(set)) },
       );
     case "substitute":
       return t(
         "{variable} begins with {other}, which leads back to {variable}. Put the rules of {other} in its place, so {variable} begins with itself.",
-        { variable: step.variable, other: step.other },
+        { variable: set(step.variable), other: set(step.other) },
       );
     case "recursion":
       return t(
         "{variable} begins with itself. Write first what it can begin with, and let the new variable {fresh} repeat what comes after.",
-        { variable: step.variable, fresh: step.fresh },
+        { variable: set(step.variable), fresh: set(step.fresh) },
       );
     case "factor":
       return t(
         "Rules of {variable} begin with the same {prefix}. Write that once, and let the new variable {fresh} choose how it goes on.",
         {
-          variable: step.variable,
-          prefix: side(step.prefix),
-          fresh: step.fresh,
+          variable: set(step.variable),
+          prefix: set(side(step.prefix)),
+          fresh: set(step.fresh),
         },
       );
   }
@@ -223,6 +230,7 @@ function growing<D extends FaDoc | PdaDoc>(
       const page: Page = {
         left: {
           title: t("The grammar"),
+          spaced,
           rules: grammar.rules.map((rule, i) => ({
             text: writeRule(rule, grammar, spaced),
             look: i === at ? "hot" : undefined,
@@ -252,7 +260,7 @@ function pdaPlan(grammar: Rules, spaced: boolean, way: "down" | "up"): Plan {
   const { short } = made;
   const other = [...short].filter(([variable, letter]) => variable !== letter);
   const text = (side: readonly string[]) =>
-    side.map((symbol) => short.get(symbol) ?? symbol).join("");
+    asWord(side.map((symbol) => short.get(symbol) ?? symbol).join(""));
   const start = text([grammar.start]);
   return growing(
     grammar,
@@ -273,7 +281,10 @@ function pdaPlan(grammar: Rules, spaced: boolean, way: "down" | "up"): Plan {
             t("On the stack a variable is one character: {names}.", {
               names: listed(
                 other.map(([variable, letter]) =>
-                  t("{letter} for {variable}", { letter, variable }),
+                  t("{letter} for {variable}", {
+                    letter: asWord(letter),
+                    variable: asSide(spaced)(variable),
+                  }),
                 ),
               ),
             }),
@@ -309,7 +320,7 @@ function pdaPlan(grammar: Rules, spaced: boolean, way: "down" | "up"): Plan {
 
 function faPlan(grammar: Rules, spaced: boolean): Plan {
   const made = grammarToFa(grammar);
-  const name = new Map(made.doc.states.map((state) => [state.id, state.name]));
+  const name = new Map(made.doc.states.map((state) => [state.id, asName(state.name)]));
   const right = made.doc.start !== "end";
   const last = name.get("end")!;
   return growing(
@@ -321,8 +332,9 @@ function faPlan(grammar: Rules, spaced: boolean): Plan {
       const places = made.own[i].map((place) => made.doc.transitions[place]);
       const from = name.get(places[0].from)!;
       const to = name.get(places.at(-1)!.to)!;
-      const word = places.map(({ read }) => read).join("");
-      const text = word
+      const word = asWord(places.map(({ read }) => read).join(""));
+      const reads = places.some(({ read }) => read);
+      const text = reads
         ? t("This rule goes from {from} to {to} on {word}.", { from, to, word })
         : t("This rule goes from {from} to {to} without reading.", { from, to });
       const more =
@@ -347,7 +359,7 @@ function faPlan(grammar: Rules, spaced: boolean): Plan {
 export function toGrammarPlan(source: FaDoc | PdaDoc): Plan {
   const isPda = source.kind === "pda";
   const { grammar, steps, means } = isPda ? pdaToGrammar(source) : faToGrammar(source);
-  const name = new Map(source.states.map((state) => [state.id, state.name]));
+  const name = new Map(source.states.map((state) => [state.id, asName(state.name)]));
   const nameOf = (id: string) =>
     name.get(id) ?? (id === "last" ? t("the end") : t("in between"));
   const variables = new Map([...means].map(([variable, { from }]) => [from, variable]));
@@ -356,7 +368,7 @@ export function toGrammarPlan(source: FaDoc | PdaDoc): Plan {
     ? {
         head: [t("Variable"), t("From"), t("Takes off"), t("To")],
         rows: [...means].map(([variable, { from, top, to }]) => ({
-          cells: [variable, nameOf(from), top ?? "", nameOf(to ?? "")],
+          cells: [asName(variable), nameOf(from), asWord(top ?? ""), nameOf(to ?? "")],
         })),
       }
     : undefined;
@@ -367,6 +379,7 @@ export function toGrammarPlan(source: FaDoc | PdaDoc): Plan {
       const step = steps[count];
       const listing: Listing = {
         title: t("The grammar"),
+        spaced: false,
         rules: steps.slice(0, count + 1).flatMap(({ rules }, i) =>
           rules.map((rule) => ({
             text: writeRule(rule, grammar, false),
@@ -403,7 +416,7 @@ export function toGrammarPlan(source: FaDoc | PdaDoc): Plan {
         text = [
           t("{state} becomes the variable {variable}.", {
             state: nameOf(state),
-            variable: variables.get(state) ?? "",
+            variable: asName(variables.get(state) ?? ""),
           }),
           ...(transitions.length
             ? [
@@ -422,18 +435,20 @@ export function toGrammarPlan(source: FaDoc | PdaDoc): Plan {
         const { from, to, read, pop, push } = (source as PdaDoc).transitions[
           transitions[0]
         ];
-        const values = { from: nameOf(from), to: nameOf(to), pop: pop || "ε" };
+        const values = { from: nameOf(from), to: nameOf(to), pop: asWord(pop || "ε") };
         text = [
           t("The transition from {from} to {to} takes off {pop}.", values),
           read
-            ? t("Its rules begin with {symbol}, which it reads.", { symbol: read })
+            ? t("Its rules begin with {symbol}, which it reads.", {
+                symbol: asWord(read),
+              })
             : t("It reads nothing."),
           push
             ? tn(
                 [...push].length,
                 "It puts {push} on the stack, so a variable follows for taking that off.",
                 "It puts {push} on the stack, so a variable follows for taking each of those off.",
-                { push },
+                { push: asWord(push) },
               )
             : t("It puts nothing back."),
         ].join(" ");

@@ -11,6 +11,11 @@ import {
   type State,
 } from "@scholarkit/automata";
 import type { ReactNode } from "react";
+import { expressionMath, nameMath } from "@/lib/math";
+import { SvgMath } from "./Maths";
+
+/** Letters as wide as `CHAR` on average, so a label has the room it needs. */
+const LABEL = 17.5;
 
 export interface Looks {
   /** The states filled in: where a run is, or what a step is about. */
@@ -115,19 +120,26 @@ export function Drawing({
             {state.accept && (
               <circle className="state-inner" cx={x} cy={y} r={RADIUS - 5} />
             )}
-            <text
+            <SvgMath
               className="state-name"
+              pieces={nameMath(state.name)}
               x={x}
               y={y}
-              dy="0.35em"
-              fontSize={nameSize(state.name)}
-            >
-              {state.name}
-            </text>
+              size={nameSize(state.name) * ([...state.name].length < 4 ? 1.45 : 1.15)}
+            />
             {note && (
-              <text className="state-note" x={note.x} y={note.y} dy="0.35em">
-                {state.note}
-              </text>
+              <SvgMath
+                className={`state-note ${state.note!.startsWith("{") ? "" : "is-words"}`}
+                // A set of states, or words such as “group 1”.
+                pieces={
+                  state.note!.startsWith("{")
+                    ? nameMath(state.note!)
+                    : [{ text: state.note! }]
+                }
+                x={note.x}
+                y={note.y}
+                size={state.note!.startsWith("{") ? 15 : 12.5}
+              />
             )}
           </g>
         );
@@ -150,14 +162,13 @@ export function Drawing({
               rx={5}
             />
             {edge.lines.map((line, i) => (
-              <text
+              <SvgMath
                 key={i}
+                pieces={expressionMath(line)}
                 x={edge.label.x}
                 y={edge.label.y + (i - (edge.lines.length - 1) / 2) * LINE}
-                dy="0.35em"
-              >
-                {line}
-              </text>
+                size={LABEL}
+              />
             ))}
           </g>
         );

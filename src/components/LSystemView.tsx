@@ -1,6 +1,7 @@
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import {
   AREA_INK,
+  EPSILON,
   grow,
   hasChance,
   lookAt,
@@ -15,12 +16,14 @@ import {
   type Point,
   type Turtle,
 } from "@scholarkit/automata";
-import { ChevronLeft, ChevronRight, Dices, Pause, Play } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Dices, Pause, Play, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { change } from "@/lib/shelf";
 import { useViewport } from "@/lib/viewport";
-import { Section } from "./Panel";
-import { RulesField } from "./RulesField";
+import { Word } from "./Maths";
+import { RulesField, type RulesHandle } from "./RulesField";
+import { Part, Sheet } from "./Sheet";
+import { Note } from "./StepNote";
 import { ZoomButtons } from "./ZoomButtons";
 
 /** An L-system: its rules at the left, and the drawing it grows into. */
@@ -50,167 +53,160 @@ export function LSystemView({ doc }: { doc: LSystemDoc }) {
   }, [growing, last]);
 
   return (
-    <div className="view is-grammar">
-      <aside className="panel">
-        <div className="panel-body">
-          <Section title={t("Start with")}>
-            <input
-              className="field mono w-full"
-              aria-label={t("Start with")}
-              placeholder="F"
-              value={start}
-              maxLength={2000}
-              spellCheck={false}
-              autoCapitalize="none"
-              onChange={(event) =>
-                change({ ...doc, start: event.target.value }, "start")
-              }
-            />
-          </Section>
-          <Rules doc={doc} system={system} />
-          <Section title={t("Drawing")}>
-            <Slider
-              label={t("Rounds")}
-              value={last}
-              max={Math.max(1, most)}
-              shown={String(last)}
-              onChange={setRound}
-            />
-            <Slider
-              label={t("Angle")}
-              value={angle}
-              max={180}
-              shown={`${formatNumber(angle)}°`}
-              onChange={(value) => change({ ...doc, angle: value }, "angle")}
-            />
-            <Slider
-              label={t("Direction at the start")}
-              value={heading}
-              max={360}
-              step={5}
-              shown={
-                heading % 360 === 0
-                  ? t("right")
-                  : heading === 90
-                    ? t("up")
-                    : `${formatNumber(heading)}°`
-              }
-              onChange={(value) => change({ ...doc, heading: value }, "heading")}
-            />
-            <Slider
-              label={t("Line width")}
-              value={doc.width}
-              min={0.5}
-              max={8}
-              step={0.5}
-              shown={formatNumber(doc.width)}
-              onChange={(width) => change({ ...doc, width }, "width")}
-            />
-          </Section>
-          <Symbols />
-          <Section
-            title={tn(
-              round,
-              "The word after {count} round",
-              "The word after {count} rounds",
-            )}
-          >
-            <Word word={word} />
-          </Section>
-        </div>
-      </aside>
-      <div className="stage">
-        <div className="stage-main">
-          {turtle.lines || turtle.areas.length ? (
-            <Sketch
-              turtle={turtle}
-              width={doc.width}
-              label={t("Drawing of {name}", { name: doc.name })}
-            />
-          ) : (
-            <p className="stage-message">
-              {system.start.length
-                ? t("There is no line in this round. F draws one.")
-                : t(
-                    "Write a word to start with, such as F, and a rule, such as F → F[+F]F.",
-                  )}
-            </p>
-          )}
-        </div>
-        <div className="play">
-          <div className="flex max-w-full flex-none flex-wrap gap-2">
-            <button
-              type="button"
-              className="button"
-              disabled={round === 0}
-              onClick={() => {
-                setGrowing(null);
-                setRound(round - 1);
-              }}
-            >
-              <ChevronLeft aria-hidden />
-              {t("Back")}
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={round >= most}
-              onClick={() => {
-                setGrowing(null);
-                setRound(round + 1);
-              }}
-            >
-              {t("Next round")}
-              <ChevronRight aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="button is-quiet"
-              disabled={!last}
-              onClick={() => setGrowing(growing === null ? 0 : null)}
-            >
-              {growing === null ? <Play aria-hidden /> : <Pause aria-hidden />}
-              {growing === null ? t("Grow") : t("Stop")}
-            </button>
-            {hasChance(system) && (
-              <button
-                type="button"
-                className="button"
-                title={t("Let chance decide again")}
-                onClick={() =>
-                  change({ ...doc, seed: (doc.seed % 1_000_000) + 1 }, "seed")
-                }
-              >
-                <Dices aria-hidden />
-                {t("Another one")}
-              </button>
-            )}
-          </div>
-          <p role="status">
-            {[
-              t("Round {round}.", { round }),
-              `${tn(turtle.lines, "{lines} line", "{lines} lines", {
-                lines: formatNumber(turtle.lines),
-              })},`,
-              `${tn(word.length, "{symbols} symbol", "{symbols} symbols", {
-                symbols: formatNumber(word.length),
-              })}.`,
-              ...(round === most && most > 0 && most < MOST_ROUNDS
-                ? [t("The next round is too large to draw.")]
-                : []),
-            ].join(" ")}
-          </p>
+    <Sheet doc={doc}>
+      <div className="grow">
+        <Rules doc={doc} system={system} />
+        <div className="sliders">
+          <Slider
+            label={t("Rounds")}
+            value={last}
+            max={Math.max(1, most)}
+            shown={String(last)}
+            onChange={setRound}
+          />
+          <Slider
+            label={t("Angle")}
+            value={angle}
+            max={180}
+            shown={`${formatNumber(angle)}°`}
+            onChange={(value) => change({ ...doc, angle: value }, "angle")}
+          />
+          <Slider
+            label={t("Direction at the start")}
+            value={heading}
+            max={360}
+            step={5}
+            shown={
+              heading % 360 === 0
+                ? t("right")
+                : heading === 90
+                  ? t("up")
+                  : `${formatNumber(heading)}°`
+            }
+            onChange={(value) => change({ ...doc, heading: value }, "heading")}
+          />
+          <Slider
+            label={t("Line width")}
+            value={doc.width}
+            min={0.5}
+            max={8}
+            step={0.5}
+            shown={formatNumber(doc.width)}
+            onChange={(width) => change({ ...doc, width }, "width")}
+          />
         </div>
       </div>
-    </div>
+      <div className="figure is-sketch">
+        {turtle.lines || turtle.areas.length ? (
+          <Sketch
+            turtle={turtle}
+            width={doc.width}
+            label={t("Drawing of {name}", { name: doc.name })}
+          />
+        ) : (
+          <p className="figure-message">
+            {system.start.length
+              ? t("There is no line in this round. F draws one.")
+              : t(
+                  "Write a word to start with, such as F, and a rule, such as F → F[+F]F.",
+                )}
+          </p>
+        )}
+      </div>
+      <Note
+        lead={t("Round {round}.", { round })}
+        text={[
+          `${tn(turtle.lines, "{lines} line", "{lines} lines", {
+            lines: formatNumber(turtle.lines),
+          })},`,
+          `${tn(word.length, "{symbols} symbol", "{symbols} symbols", {
+            symbols: formatNumber(word.length),
+          })}.`,
+          ...(round === most && most > 0 && most < MOST_ROUNDS
+            ? [t("The next round is too large to draw.")]
+            : []),
+        ].join(" ")}
+      >
+        <button
+          type="button"
+          className="button"
+          disabled={round === 0}
+          onClick={() => {
+            setGrowing(null);
+            setRound(round - 1);
+          }}
+        >
+          <ChevronLeft aria-hidden />
+          {t("Back")}
+        </button>
+        <button
+          type="button"
+          className="button"
+          disabled={round >= most}
+          onClick={() => {
+            setGrowing(null);
+            setRound(round + 1);
+          }}
+        >
+          {t("Next round")}
+          <ChevronRight aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="button is-quiet"
+          disabled={!last}
+          onClick={() => setGrowing(growing === null ? 0 : null)}
+        >
+          {growing === null ? <Play aria-hidden /> : <Pause aria-hidden />}
+          {growing === null ? t("Grow") : t("Stop")}
+        </button>
+        {hasChance(system) && (
+          <button
+            type="button"
+            className="button"
+            title={t("Let chance decide again")}
+            onClick={() => change({ ...doc, seed: (doc.seed % 1_000_000) + 1 }, "seed")}
+          >
+            <Dices aria-hidden />
+            {t("Another one")}
+          </button>
+        )}
+      </Note>
+      <div className="halves">
+        <Part
+          title={tn(
+            round,
+            "The word after {count} round",
+            "The word after {count} rounds",
+          )}
+        >
+          <LongWord word={word} />
+        </Part>
+        <Symbols />
+      </div>
+    </Sheet>
   );
 }
 
 function Rules({ doc, system }: { doc: LSystemDoc; system: LSystem }) {
   const [problem] = system.problems;
+  const rules = useRef<RulesHandle>(null);
   return (
-    <Section title={t("Rules")}>
+    <section aria-label={t("Rules")}>
+      <label className="start-word">
+        <span>{t("Start with")}</span>
+        <input
+          className="field math"
+          placeholder="F"
+          value={doc.start}
+          maxLength={2000}
+          spellCheck={false}
+          autoCapitalize="none"
+          onChange={(event) => change({ ...doc, start: event.target.value }, "start")}
+        />
+      </label>
       <RulesField
+        ref={rules}
         doc={doc}
         text={doc.text}
         onChange={(text, key) => change({ ...doc, text }, key)}
@@ -220,20 +216,40 @@ function Rules({ doc, system }: { doc: LSystemDoc; system: LSystem }) {
         })}
         bad={new Set(system.problems.map(({ line }) => line))}
         placeholder="F → F[+F]F"
-        inserts={[{ text: " → ", label: t("Insert an arrow") }]}
+        show={(line) => <Word>{line}</Word>}
       />
+      <div className="mt-1.5 flex gap-1.5">
+        <button
+          type="button"
+          className="button is-quiet"
+          onClick={() => rules.current?.addRule()}
+        >
+          <Plus aria-hidden />
+          {t("Rule")}
+        </button>
+        <button
+          type="button"
+          className="button is-quiet math"
+          aria-label={t("Insert an arrow")}
+          title={t("Insert an arrow")}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => rules.current?.insert(" → ")}
+        >
+          →
+        </button>
+      </div>
       {problem ? (
-        <p role="alert" className="outcome mt-3">
+        <p role="alert" className="outcome mt-2">
           {problemText(problem)}
         </p>
       ) : (
-        <p className="mt-3">
+        <p className="mt-2 text-muted-foreground">
           {t(
             "50% F → FF is used half of the time. A < F > B → FF needs A before the F and B after it.",
           )}
         </p>
       )}
-    </Section>
+    </section>
   );
 }
 
@@ -308,29 +324,33 @@ function Symbols() {
     { symbols: [TURTLE.open, TURTLE.close], does: t("Fill the area between them") },
   ];
   return (
-    <Section title={t("Symbols")}>
+    <Part title={t("Symbols")}>
       <table className="table is-tight is-symbols">
         <tbody>
           {rows.map(({ symbols, does }) => (
             <tr key={does}>
-              <th scope="row">{symbols.join(" ")}</th>
+              <th scope="row">
+                <Word>{symbols.join(" ")}</Word>
+              </th>
               <td>{does}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-3">{t("Every other symbol draws nothing.")}</p>
-    </Section>
+      <p>{t("Every other symbol draws nothing.")}</p>
+    </Part>
   );
 }
 
 const SHOWN = 1_500;
 
-function Word({ word }: { word: string[] }) {
+function LongWord({ word }: { word: string[] }) {
   const more = word.length - SHOWN;
   return (
     <>
-      <p className="long-word mono">{word.slice(0, SHOWN).join("") || "ε"}</p>
+      <p className="long-word">
+        <Word>{word.slice(0, SHOWN).join("") || EPSILON}</Word>
+      </p>
       {more > 0 && (
         <p className="mt-2">
           {tn(more, "And {symbols} more symbol.", "And {symbols} more symbols.", {

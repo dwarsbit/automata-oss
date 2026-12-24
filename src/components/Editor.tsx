@@ -14,15 +14,7 @@ import {
   type Point,
   type State,
 } from "@scholarkit/automata";
-import {
-  Circle,
-  MousePointer2,
-  Redo2,
-  Share2,
-  Spline,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+import { Circle, MousePointer2, Share2, Spline, Trash2 } from "lucide-react";
 import {
   useMemo,
   useRef,
@@ -39,11 +31,10 @@ import {
   setBend,
   setEdge,
 } from "@/lib/edit";
-import { MOD, SHIFT_MOD } from "@/lib/keys";
 import { useViewport } from "@/lib/viewport";
 import { Drawing, type Looks } from "./Drawing";
 import { EdgeCard, StateCard } from "./ItemCards";
-import { IconButton, ZoomButtons } from "./ZoomButtons";
+import { ZoomButtons } from "./ZoomButtons";
 
 type Tool = "select" | "state" | "arrow" | "delete";
 
@@ -58,12 +49,34 @@ const NOTHING: Selection = { states: new Set(), edge: null, edit: false };
 /** A drag closer than this to where it began is a click. */
 const CLICK = 4;
 
-const TOOLS: Array<{ tool: Tool; label: string; key: string; icon: typeof Circle }> = [
-  { tool: "select", label: t("Select and move"), key: "V", icon: MousePointer2 },
-  { tool: "state", label: t("Add states"), key: "S", icon: Circle },
-  { tool: "arrow", label: t("Draw transitions"), key: "T", icon: Spline },
-  { tool: "delete", label: t("Delete"), key: "D", icon: Trash2 },
+const TOOLS: Array<{
+  tool: Tool;
+  name: string;
+  label: string;
+  key: string;
+  icon: typeof Circle;
+}> = [
+  {
+    tool: "select",
+    name: t("Select"),
+    label: t("Select and move"),
+    key: "V",
+    icon: MousePointer2,
+  },
+  { tool: "state", name: t("State"), label: t("Add states"), key: "S", icon: Circle },
+  {
+    tool: "arrow",
+    name: t("Transition"),
+    label: t("Draw transitions"),
+    key: "T",
+    icon: Spline,
+  },
+  { tool: "delete", name: t("Delete"), label: t("Delete"), key: "D", icon: Trash2 },
 ];
+
+/** What floats over a drawing that fills the window: the words, the step and the tools. */
+const FLOATING = { top: 40, right: 320, bottom: 160 };
+const FLOATING_NARROW = { top: 40, right: 0, bottom: 200 };
 
 /** An automaton to change: states to place and drag, arrows to draw between them. */
 export function Editor({
@@ -71,7 +84,7 @@ export function Editor({
   onChange,
   looks,
   label,
-  history,
+  fills = false,
 }: {
   doc: AutomatonDoc;
   /** Changes with the same key are undone together. */
@@ -79,8 +92,8 @@ export function Editor({
   /** Where a run is. */
   looks?: Looks;
   label: string;
-  /** Undo and redo in the canvas, where the header's don't reach. */
-  history?: { undo?: () => void; redo?: () => void };
+  /** It fills the window instead of a figure on the page. */
+  fills?: boolean;
 }) {
   const [tool, setTool] = useState<Tool>("select");
   const [selection, setSelection] = useState(NOTHING);
@@ -88,7 +101,19 @@ export function Editor({
   const [drawn, setDrawn] = useState<{ from: string; to: Point } | null>(null);
   const edges = useMemo(() => edgesOf(doc), [doc]);
   const box = padded(boundsOf(doc.states, edges, doc.start));
-  const { ref, view, size, at: under, fit, zoom, pan } = useViewport(box, true);
+  const {
+    ref,
+    view,
+    size,
+    at: under,
+    fit,
+    zoom,
+    pan,
+  } = useViewport(box, {
+    keep: true,
+    buttons: fills === undefined ? undefined : "top",
+    inset: !fills ? undefined : window.innerWidth > 900 ? FLOATING : FLOATING_NARROW,
+  });
   const { x, y, k } = view;
   const drags = useRef(0);
   /** With the arrow tool, a click on one state and then on another connects them too. */
@@ -345,7 +370,7 @@ export function Editor({
     return [
       { label: t("Add a state here"), onSelect: () => place(at) },
       { label: t("Arrange the states"), disabled: !doc.states.length, onSelect: tidy },
-      { label: t("Fit in the window"), onSelect: () => fit(box) },
+      { label: t("Fit the drawing"), onSelect: () => fit(box) },
     ];
   };
 
@@ -354,49 +379,32 @@ export function Editor({
 
   return (
     <div className="editor" data-tool={tool} onKeyDown={onKeyDown}>
-      <div className="tools" role="toolbar" aria-label={t("Drawing tools")}>
-        {TOOLS.map(({ tool: own, label: name, key, icon: Icon }) => (
-          <IconButton
+      <div className="dock" role="toolbar" aria-label={t("Drawing tools")}>
+        {TOOLS.map(({ tool: own, name, label: what, key, icon: Icon }) => (
+          <button
             key={own}
-            label={name}
-            shortcut={key}
-            pressed={tool === own}
+            type="button"
+            aria-pressed={tool === own}
+            title={`${what} (${key})`}
             onClick={() => {
               setTool(own);
               setFrom(null);
             }}
           >
             <Icon aria-hidden />
-          </IconButton>
+            <span>{name}</span>
+          </button>
         ))}
         <hr />
-        <IconButton
-          label={t("Arrange the states")}
+        <button
+          type="button"
+          title={t("Arrange the states")}
           disabled={!doc.states.length}
           onClick={tidy}
         >
           <Share2 aria-hidden />
-        </IconButton>
-        {history && (
-          <>
-            <IconButton
-              label={t("Undo")}
-              shortcut={`${MOD}Z`}
-              disabled={!history.undo}
-              onClick={() => history.undo?.()}
-            >
-              <Undo2 aria-hidden />
-            </IconButton>
-            <IconButton
-              label={t("Redo")}
-              shortcut={`${SHIFT_MOD}Z`}
-              disabled={!history.redo}
-              onClick={() => history.redo?.()}
-            >
-              <Redo2 aria-hidden />
-            </IconButton>
-          </>
-        )}
+          <span>{t("Arrange")}</span>
+        </button>
       </div>
       <svg
         ref={ref}
@@ -409,7 +417,7 @@ export function Editor({
         onContextMenu={(event) => openContextMenu(event, menuFor(event))}
         style={{
           backgroundPosition: `${x}px ${y}px`,
-          backgroundSize: `${20 * k}px ${20 * k}px`,
+          backgroundSize: `${24 * k}px ${24 * k}px`,
         }}
       >
         <g transform={`translate(${x} ${y}) scale(${k})`}>

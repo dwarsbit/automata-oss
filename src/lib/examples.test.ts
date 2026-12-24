@@ -8,6 +8,7 @@ import {
 } from "@scholarkit/automata";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "./examples";
+import { plain } from "./math";
 import { conflictIn, parseWord, prepare, verdictsOf } from "./parsing";
 import { runOf, verdictOf } from "./run";
 
@@ -60,8 +61,9 @@ describe("examples", () => {
       }
     }
     const run = runOf(EXAMPLES[0].make() as AutomatonDoc, "10");
-    expect(run.at(1).text).toBe("Read 1 of 2. In q0.");
-    expect(run.at(2).text).toBe("Read 2 of 2. Rejected: q0 and q1 don’t accept.");
+    const { lead, text } = run.at(1);
+    expect([lead, plain(text)]).toEqual(["Read 1 of 2.", "In q0."]);
+    expect(plain(run.at(2).text)).toBe("Rejected: q0 and q1 don’t accept.");
   });
 
   it("say what each parser does at every step", () => {
@@ -80,7 +82,7 @@ describe("examples", () => {
           if (typeof run === "string") return expect(run).not.toBe("");
           expect(run.verdict).toBe(verdicts[i]);
           for (let step = 0; step <= run.length; step++) {
-            expect(run.at(step).text).not.toMatch(/undefined|\{|\}|^$/);
+            expect(plain(run.at(step).text)).not.toMatch(/undefined|\{|\}|^$/);
             expect(run.acts[step]).toBeDefined();
           }
         });

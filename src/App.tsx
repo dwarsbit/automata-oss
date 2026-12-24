@@ -2,19 +2,19 @@ import { signInPage } from "@scholarkit/account-menu/addresses";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import { ServerError } from "@scholarkit/editor/lib/account";
 import { t } from "@scholarkit/i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AutomatonView } from "./components/AutomatonView";
 import { ConversionView } from "./components/ConversionView";
 import { GrammarView } from "./components/GrammarView";
 import { Header } from "./components/Header";
 import { LSystemView } from "./components/LSystemView";
 import { StartView } from "./components/StartView";
-import { Tabs } from "./components/Tabs";
 import { historyKey } from "./lib/keys";
 import { openJflap } from "./lib/open-file";
 import { openWork, server } from "./lib/projects";
 import { openLinked, redo, startSaving, undo, useShelf } from "./lib/shelf";
 import { toast, useToast } from "./lib/toast";
+import { viewsOf, type View } from "./lib/view";
 
 const openLink = () => {
   if (!openLinked())
@@ -41,6 +41,10 @@ async function openAddressed() {
 export function App() {
   const { docs, open } = useShelf();
   const doc = docs.find(({ id }) => id === open);
+  /** The view of each document that isn't on its first one. */
+  const [views, setViews] = useState<Readonly<Record<string, View>>>({});
+  const chosen = doc && views[doc.id];
+  const view = doc && viewsOf(doc).some(({ id }) => id === chosen) ? chosen! : "main";
 
   useEffect(() => {
     openLink();
@@ -91,18 +95,24 @@ export function App() {
         })();
       }}
     >
-      <Header doc={doc} />
-      <Tabs docs={docs} open={doc?.id ?? null} />
+      <Header
+        docs={docs}
+        doc={doc}
+        view={view}
+        onView={(next) => {
+          if (doc) setViews({ ...views, [doc.id]: next });
+        }}
+      />
       {!doc ? (
-        <StartView first={docs.length === 0} />
+        <StartView docs={docs} />
       ) : doc.kind === "conversion" ? (
         <ConversionView key={doc.id} doc={doc} />
       ) : doc.kind === "grammar" ? (
-        <GrammarView key={doc.id} doc={doc} />
+        <GrammarView key={doc.id} doc={doc} view={view} />
       ) : doc.kind === "lsystem" ? (
         <LSystemView key={doc.id} doc={doc} />
       ) : (
-        <AutomatonView key={doc.id} doc={doc} />
+        <AutomatonView key={doc.id} doc={doc} view={view} />
       )}
       <Toaster />
     </div>

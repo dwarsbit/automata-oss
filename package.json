@@ -27,6 +27,7 @@
     "@scholarkit/project-files": "workspace:*",
     "@scholarkit/settings": "workspace:*",
     "@scholarkit/updates": "workspace:*",
+    "katex": "^0.19.1",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

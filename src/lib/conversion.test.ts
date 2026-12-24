@@ -13,6 +13,7 @@ import {
 } from "@scholarkit/automata";
 import { describe, expect, it } from "vitest";
 import { planOf } from "./conversion";
+import { plain } from "./math";
 import { EXAMPLES } from "./examples";
 
 const source = EXAMPLES[0].make() as FaDoc;
@@ -30,11 +31,11 @@ describe("conversions", () => {
   it("say what every step of a DFA does", () => {
     const plan = planOf(conversion("dfa"));
     expect(plan.length).toBe(6);
-    expect(plan.at(3).text).toBe(
+    expect(plain(plan.at(3).text)).toBe(
       "From B, which stands for {q0, q1}, on 1: q0 goes to q0 and q1 goes to q2. Together that is {q0, q2}, which is new: call it C. It accepts, because of q2.",
     );
     expect(plan.at(3).next).toBe("Add this state");
-    expect(plan.at(3).rows?.rows.map(({ cells }) => cells)).toEqual([
+    expect(plan.at(3).rows?.rows.map(({ cells }) => cells.map(plain))).toEqual([
       ["A {q0}", "B", "A"],
       ["B {q0, q1}", "B", "C"],
       ["C {q0, q2}", "?", "?"],
@@ -94,7 +95,7 @@ describe("conversions", () => {
       expect(plan.length).toBeGreaterThan(0);
       for (let i = 0; i <= plan.length; i++) {
         const { left, right, text, next } = plan.at(i);
-        expect(text).not.toMatch(/undefined|\{|\}|^$/);
+        expect(plain(text)).not.toMatch(/undefined|\{|\}|^$/);
         expect(next === "").toBe(i === plan.length);
         for (const side of [left, right])
           if (side && "rules" in side)

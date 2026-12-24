@@ -17,18 +17,39 @@ export interface View {
 
 const LEAST = 0.2;
 const MOST = 4;
-/** A small drawing isn't blown up past this to fill the window. */
+/** A small drawing isn't blown up past this to fill its figure, or the window. */
 const FIT_MOST = 1.35;
+const FILL_MOST = 1.7;
+/** Buttons over the top or the bottom of a figure stay clear of the drawing. */
+const BUTTONS = 34;
+
+/** What floats over the edges of a drawing that fills the window, in pixels. */
+export interface Inset {
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 const clamp = (k: number) => Math.min(MOST, Math.max(LEAST, k));
 
-export function fitted(box: Box, width: number, height: number): View {
-  if (!width || !height) return { x: 0, y: 0, k: 1 };
-  if (!box.width || !box.height) return { x: width / 2, y: height / 2, k: 1 };
-  const room = 40;
+export function fitted(
+  box: Box,
+  full: Size,
+  inset?: Inset,
+  buttons?: "top" | "bottom",
+): View {
+  if (!full.width || !full.height) return { x: 0, y: 0, k: 1 };
+  const width = Math.max(120, full.width - (inset?.right ?? 0));
+  const top = inset?.top ?? (buttons === "top" ? BUTTONS : 0);
+  const height = Math.max(
+    120,
+    full.height - top - (inset?.bottom ?? (buttons === "bottom" ? BUTTONS : 0)),
+  );
+  if (!box.width || !box.height) return { x: width / 2, y: top + height / 2, k: 1 };
+  const room = 24;
   const k = clamp(
     Math.min(
-      FIT_MOST,
+      inset ? FILL_MOST : FIT_MOST,
       (width - 2 * room) / box.width,
       (height - 2 * room) / box.height,
     ),
@@ -36,14 +57,19 @@ export function fitted(box: Box, width: number, height: number): View {
   return {
     k,
     x: width / 2 - (box.x + box.width / 2) * k,
-    y: height / 2 - (box.y + box.height / 2) * k,
+    y: top + height / 2 - (box.y + box.height / 2) * k,
   };
+}
+
+interface Size {
+  width: number;
+  height: number;
 }
 
 export interface Viewport {
   ref: RefObject<SVGSVGElement | null>;
   view: View;
-  size: { width: number; height: number };
+  size: Size;
   /** The place in the drawing under a point of the window. */
   at: (event: { clientX: number; clientY: number }) => Point;
   /** Fits the drawing in the window again. */
@@ -54,21 +80,39 @@ export interface Viewport {
 }
 
 /**
- * Moving and zooming a drawing: the wheel and two fingers, or dragging the background. Until
- * someone does, the drawing stays fitted to its box. With `keep`, it only fits when it opens,
- * so a drawing that is being changed doesn't slide away under the pointer.
+ * Moving and zooming a drawing: dragging the background, two fingers, or the wheel with Ctrl or ⌘.
+ * Until someone does, the drawing stays fitted to its box. With `keep`, it only fits when it
+ * opens, so a drawing that is being changed doesn't slide away under the pointer. With `inset`
+ * it fills the window, and the wheel moves it; in a page the wheel scrolls the page.
  */
-export function useViewport(box: Box, keep = false): Viewport {
+export function useViewport(
+  box: Box,
+  {
+    keep = false,
+    inset,
+    buttons,
+  }: { keep?: boolean; inset?: Inset; buttons?: "top" | "bottom" } = {},
+): Viewport {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [moved, setMoved] = useState<View | null>(null);
   const [first, setFirst] = useState<{ box: Box; set: boolean }>({ box, set: false });
-  const view = moved ?? fitted(keep ? first.box : box, size.width, size.height);
+  const view = moved ?? fitted(keep ? first.box : box, size, inset, buttons);
   if (keep && !first.set && size.width) setFirst({ box, set: true });
+  // Into the window or back to the page: the drawing fits its new place.
+  const fills = inset !== undefined;
+  const [filled, setFilled] = useState(fills);
+  if (filled !== fills) {
+    setFilled(fills);
+    setMoved(null);
+    setFirst({ box, set: true });
+  }
 
   const latest = useRef(view);
+  const scrolls = useRef(!fills);
   useEffect(() => {
     latest.current = view;
+    scrolls.current = !fills;
   });
 
   useEffect(() => {
@@ -81,6 +125,7 @@ export function useViewport(box: Box, keep = false): Viewport {
     measure.observe(svg);
     // React's own wheel listener can't stop the page from scrolling.
     const wheel = (event: WheelEvent) => {
+      if (scrolls.current && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const { x, y, k } = latest.current;
       const lines = event.deltaMode === 1 ? 16 : 1;

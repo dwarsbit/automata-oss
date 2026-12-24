@@ -4,13 +4,17 @@ import {
   emptyGrammar,
   emptyLSystem,
   type AutomatonDoc,
+  type Doc,
 } from "@scholarkit/automata";
-import { ArrowRight, FolderOpen } from "lucide-react";
+import { OpenWork, useAccount } from "@scholarkit/project-files";
+import { ArrowRight, FolderOpen, X } from "lucide-react";
 import { useState } from "react";
 import { EXAMPLES } from "@/lib/examples";
 import { expressionProblem } from "@/lib/expressions";
 import { openExpression, openFile } from "@/lib/open-file";
-import { add } from "@/lib/shelf";
+import { openWork, server } from "@/lib/projects";
+import { add, show } from "@/lib/shelf";
+import { shut } from "./Header";
 import { KindIcon } from "./KindIcon";
 
 const KINDS: Array<{
@@ -53,7 +57,10 @@ const empty = (kind: (typeof KINDS)[number]["kind"], name: string) =>
       : emptyAutomaton(kind, name);
 
 /** The page to start something new, and the first thing a new reader sees. */
-export function StartView({ first }: { first: boolean }) {
+export function StartView({ docs }: { docs: readonly Doc[] }) {
+  const first = !docs.length;
+  const { account } = useAccount(server);
+  const [opening, setOpening] = useState(false);
   return (
     <main className="start">
       <div>
@@ -74,6 +81,33 @@ export function StartView({ first }: { first: boolean }) {
             </button>
           ))}
         </div>
+        {!first && (
+          <>
+            <h2>{t("Your work")}</h2>
+            <div className="start-examples">
+              {docs.map((doc) => (
+                <span key={doc.id} className="start-own">
+                  <button type="button" onClick={() => show(doc.id)}>
+                    <KindIcon kind={doc.kind} />
+                    <span>{doc.name || t("Untitled")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="start-close"
+                    aria-label={t("Close “{name}”", { name: doc.name })}
+                    title={t("Close")}
+                    onClick={() => {
+                      shut(doc);
+                      show(null);
+                    }}
+                  >
+                    <X aria-hidden />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
         <FromExpression />
         <h2>{t("Examples")}</h2>
         <div className="start-examples">
@@ -84,6 +118,23 @@ export function StartView({ first }: { first: boolean }) {
             </button>
           ))}
         </div>
+        {account && (
+          <>
+            <h2>{t("From a project")}</h2>
+            <button type="button" className="button" onClick={() => setOpening(true)}>
+              <FolderOpen aria-hidden />
+              {t("Open from a project…")}
+            </button>
+            {opening && (
+              <OpenWork
+                server={server}
+                kind="automata"
+                onOpen={openWork}
+                onClose={() => setOpening(false)}
+              />
+            )}
+          </>
+        )}
         <h2>{t("From JFLAP")}</h2>
         <button type="button" className="button" onClick={() => void openFile()}>
           <FolderOpen aria-hidden />
@@ -112,7 +163,7 @@ function FromExpression() {
         }}
       >
         <input
-          className="field mono min-w-0 flex-1"
+          className="field math min-w-0 flex-1"
           aria-label={t("Regular expression")}
           placeholder="(0|1)*01"
           value={text}

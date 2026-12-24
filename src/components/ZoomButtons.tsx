@@ -13,7 +13,7 @@ export function ZoomButtons({
       <IconButton label={t("Zoom out")} onClick={() => onZoom(1 / 1.25)}>
         <Minus aria-hidden />
       </IconButton>
-      <IconButton label={t("Fit in the window")} onClick={onFit}>
+      <IconButton label={t("Fit the drawing")} onClick={onFit}>
         <Maximize aria-hidden />
       </IconButton>
       <IconButton label={t("Zoom in")} onClick={() => onZoom(1.25)}>

@@ -10,6 +10,7 @@ import {
   type AutomatonDoc,
   type Doc,
 } from "@scholarkit/automata";
+import { asName, asWord } from "./math";
 
 /** "q0", "q0 and q1", "q0, q1 and q2". */
 export const listed = (items: readonly string[]): string =>
@@ -59,7 +60,8 @@ export function kindLabel(doc: Doc): string {
 
 /** What there is to know about an automaton: whether it ever has to choose, and why. */
 export function aboutChoice(doc: AutomatonDoc): string {
-  const name = (id: string) => doc.states.find((state) => state.id === id)?.name ?? id;
+  const name = (id: string) =>
+    asName(doc.states.find((state) => state.id === id)?.name ?? id);
   if (doc.kind === "fa") {
     const choice = choiceIn(doc);
     if (!choice)
@@ -70,13 +72,13 @@ export function aboutChoice(doc: AutomatonDoc): string {
         })
       : t("Nondeterministic: {state} has more than one transition on {symbol}.", {
           state: name(choice.state),
-          symbol: choice.symbol,
+          symbol: asWord(choice.symbol),
         });
   }
   const state = doc.kind === "pda" ? pdaChoice(doc) : tmChoice(doc);
   return state
     ? t("Nondeterministic: {state} can have a choice between transitions.", {
-        state: state.name,
+        state: asName(state.name),
       })
     : t("Deterministic: there is never a choice between transitions.");
 }

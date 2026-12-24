@@ -14,11 +14,11 @@ import {
   type Doc,
   type LanguageDoc,
 } from "@scholarkit/automata";
+import { Scale } from "lucide-react";
 import { useState } from "react";
 import { expressionProblem } from "@/lib/expressions";
 import { useShelf } from "@/lib/shelf";
 import { named } from "@/lib/words";
-import { Section } from "./Panel";
 
 const EXPRESSION = "expression";
 
@@ -43,7 +43,7 @@ function compare(first: LanguageDoc, second: LanguageDoc): Result {
   return { ...result, word: result.word.join(spaced ? " " : "") };
 }
 
-/** The part of a panel that opens the comparison. */
+/** The button that opens the comparison. */
 export function Compare({
   doc,
   onAdd,
@@ -53,19 +53,15 @@ export function Compare({
 }) {
   const [comparing, setComparing] = useState(false);
   return (
-    <Section title={t("Compare")}>
-      <p className="mb-2.5">
-        {t(
-          "Check whether another automaton, a grammar or a regular expression has the same words. If not, you get a word they disagree on.",
-        )}
-      </p>
+    <>
       <button type="button" className="button" onClick={() => setComparing(true)}>
+        <Scale aria-hidden />
         {t("Compare with…")}
       </button>
       {comparing && (
         <CompareDialog doc={doc} onAdd={onAdd} onClose={() => setComparing(false)} />
       )}
-    </Section>
+    </>
   );
 }
 
@@ -113,6 +109,11 @@ function CompareDialog({
           check();
         }}
       >
+        <p className="leading-normal text-muted-foreground">
+          {t(
+            "Check whether another automaton, a grammar or a regular expression has the same words. If not, you get a word they disagree on.",
+          )}
+        </p>
         <Select
           aria-label={t("Compare with")}
           className="w-full"
@@ -129,7 +130,7 @@ function CompareDialog({
         />
         {other === EXPRESSION && (
           <input
-            className="field mono"
+            className="field math"
             aria-label={t("Regular expression")}
             placeholder="(0|1)*01"
             value={text}
@@ -171,7 +172,7 @@ function CompareDialog({
                       : msg(
                           "They disagree on <0>{word}</0>. {second} accepts it, {first} doesn’t.",
                         ),
-                    [(c) => <b className={result.word ? "mono" : undefined}>{c}</b>],
+                    [(c) => <b className={result.word ? "math" : undefined}>{c}</b>],
                     {
                       word: named(result.word),
                       first: `“${doc.name}”`,

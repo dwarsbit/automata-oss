@@ -1,6 +1,8 @@
 import { branch, labelOf, padded, placeTree, type Parse } from "@scholarkit/automata";
 import { useMemo } from "react";
+import { symbolMath } from "@/lib/math";
 import { useViewport } from "@/lib/viewport";
+import { SvgMath } from "./Maths";
 import { ZoomButtons } from "./ZoomButtons";
 
 /** A parse tree as far as a step has built it. Every symbol has its final place from the start. */
@@ -15,7 +17,7 @@ export function ParseTree({
 }) {
   const { nodes, roots } = parse;
   const { at, box } = useMemo(() => placeTree(nodes, roots), [nodes, roots]);
-  const { ref, view, fit, zoom, pan } = useViewport(padded(box));
+  const { ref, view, fit, zoom, pan } = useViewport(padded(box), { buttons: "bottom" });
   const { x, y, k } = view;
   const shown = [...at].filter(([id]) => nodes[id].born <= step);
   return (
@@ -39,7 +41,7 @@ export function ParseTree({
           {shown.map(([id, place]) => {
             const node = nodes[id];
             const text = labelOf(node);
-            const width = [...text].length * 9 + 16;
+            const width = [...text].length * 9.5 + 16;
             return (
               <g
                 key={id}
@@ -54,9 +56,12 @@ export function ParseTree({
                   height={26}
                   rx={7}
                 />
-                <text x={place.x} y={place.y} dy="0.35em" data-leaf={!node.variable}>
-                  {text}
-                </text>
+                <SvgMath
+                  pieces={symbolMath(text)}
+                  x={place.x}
+                  y={place.y}
+                  size={18.5}
+                />
               </g>
             );
           })}

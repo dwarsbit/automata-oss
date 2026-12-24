@@ -9,12 +9,21 @@ import {
   type LrAction,
   type LrTable,
   type ParseMoment,
-  type Rules,
 } from "@scholarkit/automata";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { asSide } from "@/lib/math";
 import type { Prepared } from "@/lib/parsing";
+import { Said, Side, Sym } from "./Maths";
 
-type Tabled = Exclude<Prepared, { parser: "none" | "search" }>;
+export type Tabled = Exclude<Prepared, { parser: "none" | "search" }>;
+
+export interface ParseTableProps {
+  grammar: Grammar;
+  prepared: Tabled;
+  moments: ParseMoment[] | null;
+  step: number;
+  word: string | undefined;
+}
 
 /** The table a parser looks things up in, or fills in, with the place it is at. */
 export function ParseTable({
@@ -23,32 +32,38 @@ export function ParseTable({
   moments,
   step,
   word,
-}: {
-  grammar: Grammar;
-  prepared: Tabled;
-  moments: ParseMoment[] | null;
-  step: number;
-  word: string | undefined;
+  state,
+  onState,
+}: ParseTableProps & {
+  /** The state of an SLR(1) table to show, when no word is being parsed. */
+  state: number;
+  onState: (state: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  // The cell at work stays in sight in a large table.
+  // The cell at work stays in sight in a wide table; the page itself stays where it is.
   useEffect(() => {
-    ref.current
-      ?.querySelector("mark")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const box = ref.current;
+    const now = box?.querySelector("mark");
+    if (!box || !now) return;
+    const [own, around] = [now.getBoundingClientRect(), box.getBoundingClientRect()];
+    if (own.left < around.left) box.scrollLeft -= around.left - own.left + 12;
+    else if (own.right > around.right) box.scrollLeft += own.right - around.right + 12;
   }, [step, moments]);
   const moment = moments?.[step];
   return (
-    <div className="under" ref={ref}>
+    <div className="table-scroll" ref={ref}>
       {prepared.parser === "ll" ? (
         <Ll grammar={grammar} table={prepared.table} moment={moment} />
       ) : prepared.parser === "slr" ? (
-        <Slr grammar={grammar} table={prepared.table} moment={moment} />
+        <Slr
+          grammar={grammar}
+          table={prepared.table}
+          moment={moment}
+          picked={state}
+          onPick={onState}
+        />
       ) : (
         <Cyk
-          normal={prepared.normal}
-          changed={prepared.changed}
-          spaced={grammar.spaced}
           word={word === undefined ? null : readWord(word, grammar)}
           moments={moments}
           step={step}
@@ -57,6 +72,59 @@ export function ParseTable({
     </div>
   );
 }
+
+/** What a table needs beside it to read it: the items of a state, or the rules CYK uses. */
+export function TableNotes({
+  grammar,
+  prepared,
+  moments,
+  step,
+  state,
+}: ParseTableProps & { state: number }) {
+  if (prepared.parser === "ll") return null;
+  if (prepared.parser === "cyk") {
+    const { normal, changed } = prepared;
+    return (
+      <div className="table-notes">
+        <h3>{changed ? t("The rules in Chomsky normal form") : t("The rules")}</h3>
+        <ul>
+          {normal.rules.map((rule, i) => (
+            <li key={i}>
+              <Side spaced={grammar.spaced}>
+                {writeRule(rule, normal, grammar.spaced)}
+              </Side>
+            </li>
+          ))}
+        </ul>
+        {changed && (
+          <p>{t("CYK needs this form. Convert shows how your rules get there.")}</p>
+        )}
+      </div>
+    );
+  }
+  const shown = stateAt(prepared.table, moments?.[step], state);
+  return (
+    <div className="table-notes">
+      <h3>{t("Items in state {state}", { state: shown })}</h3>
+      <ul>
+        {prepared.table.states[shown].items.map(({ rule, dot }) => (
+          <li key={`${rule} ${dot}`}>
+            <Side spaced={grammar.spaced}>{itemText(grammar, rule, dot)}</Side>
+          </li>
+        ))}
+      </ul>
+      <p>
+        {t(
+          "s4 reads the symbol and goes to state 4. r2 uses rule 2. The columns of the variables say where to go after that.",
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** The state on top of the stack, or the one picked in the table. */
+const stateAt = (table: LrTable, moment: ParseMoment | undefined, picked: number) =>
+  Math.min(moment ? Number(moment.stack.at(-1)) : picked, table.states.length - 1);
 
 function Ll({
   grammar,
@@ -70,21 +138,32 @@ function Ll({
   const act = moment?.act;
   const symbols = [...grammar.terminals, table.end];
   return (
-    <table className="table">
+    <table className="table is-tight">
       <thead>
         <tr>
           <th aria-label={t("Variable")} />
           {symbols.map((symbol) => (
-            <th key={symbol} className="mono">
-              {symbol}
+            <th
+              key={symbol}
+              data-now={(act?.do === "expand" && act.on === symbol) || undefined}
+            >
+              <Sym>{symbol}</Sym>
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
         {[...table.cells].map(([variable, cells]) => (
-          <tr key={variable}>
-            <th scope="row">{variable}</th>
+          <tr
+            key={variable}
+            data-hot={
+              (act?.do === "expand" && grammar.rules[act.rule].left[0] === variable) ||
+              undefined
+            }
+          >
+            <th scope="row">
+              <Sym>{variable}</Sym>
+            </th>
             {symbols.map((symbol) => {
               const rules = cells.get(symbol) ?? [];
               const now =
@@ -94,10 +173,14 @@ function Ll({
               return (
                 <td key={symbol} data-conflict={rules.length > 1 || undefined}>
                   {rules.map((rule) => {
-                    const side = writeSide(
-                      grammar.rules[rule].right,
-                      grammar.variables,
-                      grammar.spaced,
+                    const side = (
+                      <Side spaced={grammar.spaced}>
+                        {writeSide(
+                          grammar.rules[rule].right,
+                          grammar.variables,
+                          grammar.spaced,
+                        )}
+                      </Side>
                     );
                     return (
                       <div key={rule} className="whitespace-nowrap">
@@ -126,88 +209,72 @@ function Slr({
   grammar,
   table,
   moment,
+  picked,
+  onPick,
 }: {
   grammar: Grammar;
   table: LrTable;
   moment: ParseMoment | undefined;
+  picked: number;
+  onPick: (state: number) => void;
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
   const act = moment?.act;
-  const top = moment ? Number(moment.stack.at(-1)) : null;
-  const shown = Math.min(top ?? picked ?? 0, table.states.length - 1);
+  const shown = stateAt(table, moment, picked);
   const symbols = [...grammar.terminals, table.end];
   const variables = [...grammar.variables];
   const on = act && "on" in act ? act.on : act?.do === "accept" ? table.end : null;
   return (
-    <div className="under-split">
-      <div>
-        <table className="table is-tight">
-          <thead>
-            <tr>
-              <th>{t("State")}</th>
-              {[...symbols, ...variables].map((symbol, i) => (
-                <th
-                  key={i}
-                  className="mono"
-                  data-first={i === symbols.length || undefined}
-                >
-                  {symbol}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {table.states.map(({ actions, goto }, state) => (
-              <tr key={state} data-hot={state === shown || undefined}>
-                <th scope="row">
-                  <button
-                    type="button"
-                    disabled={top !== null}
-                    title={top === null ? t("Show its items") : undefined}
-                    onClick={() => setPicked(state)}
-                  >
-                    {state}
-                  </button>
-                </th>
-                {symbols.map((symbol) => {
-                  const own = (actions.get(symbol) ?? []).map(actionText).join(" / ");
-                  const now = state === top && symbol === on;
-                  return (
-                    <td
-                      key={symbol}
-                      className="whitespace-nowrap"
-                      data-conflict={own.includes("/") || undefined}
-                    >
-                      {now && own ? <mark>{own}</mark> : own}
-                    </td>
-                  );
-                })}
-                {variables.map((variable, i) => (
-                  <td key={variable} data-first={i === 0 || undefined}>
-                    {goto.get(variable)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <aside>
-        <h2>{t("Items in state {state}", { state: shown })}</h2>
-        <ul>
-          {table.states[shown].items.map(({ rule, dot }) => (
-            <li key={`${rule} ${dot}`}>
-              <code>{itemText(grammar, rule, dot)}</code>
-            </li>
+    <table className="table is-tight">
+      <thead>
+        <tr>
+          <th>{t("State")}</th>
+          {[...symbols, ...variables].map((symbol, i) => (
+            <th
+              key={i}
+              data-first={i === symbols.length || undefined}
+              data-now={(i < symbols.length && symbol === on) || undefined}
+            >
+              <Sym>{symbol}</Sym>
+            </th>
           ))}
-        </ul>
-        <p>
-          {t(
-            "s4 reads the symbol and goes to state 4. r2 uses rule 2. The columns of the variables say where to go after that.",
-          )}
-        </p>
-      </aside>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {table.states.map(({ actions, goto }, state) => (
+          <tr key={state} data-hot={state === shown || undefined}>
+            <th scope="row">
+              <button
+                type="button"
+                className="math"
+                disabled={moment !== undefined}
+                title={moment ? undefined : t("Show its items")}
+                onClick={() => onPick(state)}
+              >
+                {state}
+              </button>
+            </th>
+            {symbols.map((symbol) => {
+              const own = (actions.get(symbol) ?? []).map(actionText).join(" / ");
+              const now = moment && state === shown && symbol === on;
+              return (
+                <td
+                  key={symbol}
+                  className="math whitespace-nowrap"
+                  data-conflict={own.includes("/") || undefined}
+                >
+                  {now && own ? <mark>{own}</mark> : own}
+                </td>
+              );
+            })}
+            {variables.map((variable, i) => (
+              <td key={variable} className="math" data-first={i === 0 || undefined}>
+                {goto.get(variable)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -224,20 +291,22 @@ function itemText(grammar: Grammar, rule: number, dot: number): string {
 }
 
 function Cyk({
-  normal,
-  changed,
-  spaced,
   word,
   moments,
   step,
 }: {
-  normal: Rules;
-  changed: boolean;
-  spaced: boolean;
   word: string[] | null;
   moments: ParseMoment[] | null;
   step: number;
 }) {
+  if (!word?.length)
+    return (
+      <p className="table-empty">
+        {t(
+          "The table has a cell for every part of the word: short parts at the bottom, the whole word at the top. Each cell gets the variables that can become that part.",
+        )}
+      </p>
+    );
   const cells = new Map<string, string[]>();
   let now = "";
   moments?.slice(0, step + 1).forEach(({ act }, i) => {
@@ -249,60 +318,39 @@ function Cyk({
     );
     if (i === step) now = key;
   });
-  const sizes = Array.from(word ?? [], (_, i) => word!.length - i);
+  const sizes = Array.from(word, (_, i) => word.length - i);
   return (
-    <div className="under-split">
-      <div>
-        {word?.length ? (
-          <table className="table is-tight is-triangle">
-            <tbody>
-              {sizes.map((size) => (
-                <tr key={size}>
-                  <th scope="row">{size}</th>
-                  {word.slice(0, word.length - size + 1).map((_, from) => {
-                    const key = `${size} ${from}`;
-                    const own = cells.get(key);
-                    const text = own && (own.length ? own.join(", ") : "∅");
-                    return (
-                      <td key={from} data-quiet={own?.length === 0 || undefined}>
-                        {key === now ? <mark>{text}</mark> : text}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-              <tr>
-                <th aria-label={t("The word")} />
-                {word.map((symbol, i) => (
-                  <th key={i} scope="col">
-                    {symbol}
-                  </th>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        ) : (
-          <p>
-            {t(
-              "The table has a cell for every part of the word: short parts at the bottom, the whole word at the top. Each cell gets the variables that can become that part.",
-            )}
-          </p>
-        )}
-      </div>
-      <aside>
-        <h2>{changed ? t("The rules in Chomsky normal form") : t("The rules")}</h2>
-        <ul>
-          {normal.rules.map((rule, i) => (
-            <li key={i}>
-              <code>{writeRule(rule, normal, spaced)}</code>
-            </li>
+    <table className="table is-tight is-triangle">
+      <tbody>
+        {sizes.map((size) => (
+          <tr key={size}>
+            <th scope="row" className="math">
+              {size}
+            </th>
+            {word.slice(0, word.length - size + 1).map((_, from) => {
+              const key = `${size} ${from}`;
+              const own = cells.get(key);
+              const text = own && (
+                <Side spaced>{own.length ? own.join(" ") : "∅"}</Side>
+              );
+              return (
+                <td key={from} data-quiet={own?.length === 0 || undefined}>
+                  {key === now ? <mark>{text}</mark> : text}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+        <tr>
+          <th aria-label={t("The word")} />
+          {word.map((symbol, i) => (
+            <th key={i} scope="col">
+              <Sym>{symbol}</Sym>
+            </th>
           ))}
-        </ul>
-        {changed && (
-          <p>{t("CYK needs this form. Convert shows how your rules get there.")}</p>
-        )}
-      </aside>
-    </div>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -311,48 +359,53 @@ export function Derivation({
   grammar,
   forms,
   step,
-  large,
 }: {
   grammar: Grammar;
   forms: Form[];
   step: number;
-  /** As the main thing on screen, where there is no tree. */
-  large?: boolean;
 }) {
   const ref = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    ref.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [step]);
-  const side = (symbols: string[]) =>
-    writeSide(symbols, grammar.variables, grammar.spaced);
+  const side = (symbols: string[]) => (
+    <Side spaced={grammar.spaced}>
+      {writeSide(symbols, grammar.variables, grammar.spaced)}
+    </Side>
+  );
   return (
-    <ol className={large ? "derivation is-large" : "derivation"} ref={ref}>
+    <ol className="derivation" ref={ref}>
       {forms.slice(0, step + 1).map(({ symbols, use }, i) => {
         const size = use ? grammar.rules[use.rule].left.length : 0;
         const gap = grammar.spaced ? " " : "";
         return (
           <li key={i}>
             <span>{i ? "⇒" : ""}</span>
-            <code>
+            <div>
               {use ? (
                 <>
-                  {use.at > 0 && side(symbols.slice(0, use.at)) + gap}
+                  {use.at > 0 && side(symbols.slice(0, use.at))}
+                  {use.at > 0 && gap}
                   <u data-now={i === step || undefined}>
                     {side(symbols.slice(use.at, use.at + size))}
                   </u>
-                  {use.at + size < symbols.length &&
-                    gap + side(symbols.slice(use.at + size))}
+                  {use.at + size < symbols.length && gap}
+                  {use.at + size < symbols.length && side(symbols.slice(use.at + size))}
                 </>
               ) : (
                 side(symbols)
               )}
-            </code>
+            </div>
             {use && (
               <small>
-                {t("Rule {number}: {rule}", {
-                  number: use.rule + 1,
-                  rule: writeRule(grammar.rules[use.rule], grammar, grammar.spaced),
-                })}
+                <Said>
+                  {t("Rule {number}: {rule}", {
+                    number: use.rule + 1,
+                    rule: asSide(grammar.spaced)(
+                      writeRule(grammar.rules[use.rule], grammar, grammar.spaced),
+                    ),
+                  })}
+                </Said>
               </small>
             )}
           </li>

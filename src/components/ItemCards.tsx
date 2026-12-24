@@ -114,7 +114,7 @@ export function StateCard({
   return (
     <Card {...card} label={t("State {name}", { name: state.name })}>
       <input
-        className="field w-24"
+        className="field math w-24"
         aria-label={t("Name")}
         value={state.name}
         maxLength={40}
@@ -253,11 +253,13 @@ function SymbolsField({
     setText(next);
     onChange(readSymbols(next));
   };
+  const field = useRef<HTMLInputElement>(null);
   return (
     <label className="flex items-center gap-2">
       <span>{t("On")}</span>
       <input
-        className="field mono w-32"
+        ref={field}
+        className="field math w-32"
         value={text}
         placeholder={EPSILON}
         title={t("Symbols, such as 0, 1 or [a-z]. Leave it empty for ε.")}
@@ -265,6 +267,19 @@ function SymbolsField({
         autoCapitalize="none"
         onChange={(event) => set(event.target.value)}
       />
+      <button
+        type="button"
+        className="toggle math"
+        aria-label={t("Insert the empty word")}
+        title={t("Insert the empty word")}
+        onClick={() => {
+          if (!read.includes(""))
+            set([text.trim(), EPSILON].filter(Boolean).join(", "));
+          field.current?.focus();
+        }}
+      >
+        {EPSILON}
+      </button>
     </label>
   );
 }
@@ -286,7 +301,7 @@ function SmallField({
     <label className="flex items-center gap-1.5">
       <span>{label}</span>
       <input
-        className={`field mono text-center ${wide ? "w-14" : "w-9"}`}
+        className={`field math text-center ${wide ? "w-14" : "w-9"}`}
         value={value}
         placeholder={placeholder}
         spellCheck={false}

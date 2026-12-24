@@ -21,7 +21,7 @@ import { ChevronRight } from "lucide-react";
 import { convertGrammar, writeAsGrammar } from "@/lib/convert";
 import { add } from "@/lib/shelf";
 import { toast } from "@/lib/toast";
-import { Section } from "./Panel";
+import { Part } from "./Sheet";
 
 interface Choice {
   label: string;
@@ -33,7 +33,7 @@ interface Choice {
 
 function Choices({ choices, stays }: { choices: Choice[]; stays: string }) {
   return (
-    <Section title={t("Convert step by step")}>
+    <Part title={t("Convert step by step")}>
       <div className="choices">
         {choices.map(({ label, note, start, disabled }) => (
           <button key={label} type="button" disabled={disabled} onClick={start}>
@@ -45,24 +45,24 @@ function Choices({ choices, stays }: { choices: Choice[]; stays: string }) {
           </button>
         ))}
       </div>
-      <p className="mt-3">{stays}</p>
-    </Section>
+      <p>{stays}</p>
+    </Part>
   );
 }
 
-/** What an automaton can become; each opens in a tab of its own, step by step. */
-export function ConvertPanel({ doc }: { doc: FaDoc | PdaDoc }) {
+/** What an automaton can become; each opens as a document of its own, step by step. */
+export function ConvertView({ doc }: { doc: FaDoc | PdaDoc }) {
   if (doc.start === null)
     return (
-      <Section>
+      <Part>
         <p>
           {t("Select a state and choose Start. Then you can convert the automaton.")}
         </p>
-      </Section>
+      </Part>
     );
   return (
     <Choices
-      stays={t("Each one opens in a new tab. This automaton stays as it is.")}
+      stays={t("Each one becomes a new document. This automaton stays as it is.")}
       choices={[
         ...(doc.kind === "fa" ? faChoices(doc) : []),
         {
@@ -117,7 +117,7 @@ function faChoices(doc: FaDoc): Choice[] {
 }
 
 /** What a grammar can become. */
-export function GrammarConvertPanel({
+export function GrammarConvertView({
   doc,
   grammar,
 }: {
@@ -126,19 +126,19 @@ export function GrammarConvertPanel({
 }) {
   if (!grammar.rules.length)
     return (
-      <Section>
-        <p>{t("Write some rules under Grammar. Then you can convert them.")}</p>
-      </Section>
+      <Part>
+        <p>{t("Write some rules first. Then you can convert them.")}</p>
+      </Part>
     );
   if (!isContextFree(grammar))
     return (
-      <Section>
+      <Part>
         <p>
           {t(
             "Conversions need one variable on every left side. This grammar has rules with more.",
           )}
         </p>
-      </Section>
+      </Part>
     );
   const to = (what: GrammarConversion) => () => convertGrammar(doc, what);
   const recursive = [...leftRecursive(grammar)];
@@ -149,7 +149,7 @@ export function GrammarConvertPanel({
   const kind = grammarKind(grammar);
   return (
     <Choices
-      stays={t("Each one opens in a new tab. This grammar stays as it is.")}
+      stays={t("Each one becomes a new document. This grammar stays as it is.")}
       choices={[
         {
           label: t("Clean up the rules"),
