@@ -1,0 +1,42 @@
+name: CI
+
+# Scholarkit's Mirror workflow starts it after each commit it pushes here, to main or to a
+# scholarkit/<branch> (a push from a workflow starts no workflows by itself). Otherwise it runs
+# only by hand: pull requests here start nothing.
+on:
+  workflow_dispatch:
+
+# A new run on a scholarkit/ branch cancels its older runs. Runs on main get a group of their own
+# and always finish: a release needs main green.
+concurrency:
+  group: ci-${{ github.ref != 'refs/heads/main' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

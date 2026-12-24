@@ -1,0 +1,15 @@
+import { extract } from "@scholarkit/i18n/extract";
+import { describe, expect, it } from "vitest";
+
+describe("catalogs", () => {
+  it("hold every message the code uses, and only those", () => {
+    // Out of date: run `pnpm i18n` in apps/automata. The shared packages' own messages join when
+    // a second language does.
+    const { changed } = extract({
+      srcDir: ["src"],
+      localesDir: "src/locales",
+      check: true,
+    });
+    expect(changed).toEqual([]);
+  }, 30_000); // It reads every source file: slow on a busy CI runner.
+});
