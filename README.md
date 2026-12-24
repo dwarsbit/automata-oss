@@ -121,6 +121,8 @@ pnpm build        # the browser app, into dist-web
 - `src/lib`: the steps of runs, parses and conversions in words
 - `packages/project-files`: saving to a project, for every small app
   ([README](packages/project-files/README.md))
+- `packages/small-app`: what our small apps share, such as the preview of an
+  example ([README](packages/small-app/README.md))
 - `docker/web`: the image of the browser build, which Scholarkit's
   **Automata web image** workflow pushes to
   `ghcr.io/dwarsbit/scholarkit-automata-web`

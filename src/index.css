@@ -4,6 +4,7 @@
 @import "@scholarkit/menu/menu.css";
 @import "@scholarkit/account-menu/account-menu.css";
 @import "@scholarkit/project-files/project-files.css";
+@import "@scholarkit/small-app/preview-card.css";
 /* The classes of the editor package's dialogs and dropdowns. */
 @source "../node_modules/@scholarkit/editor/src/components/Dialog.tsx";
 @source "../node_modules/@scholarkit/editor/src/components/Select.tsx";
@@ -258,15 +259,12 @@ code {
   height: 26px;
   flex: none;
 }
+/* The icon keeps its own color on dark paper. */
 .logo rect {
-  fill: var(--tint);
+  fill: #6c5bb3;
 }
 .logo g {
-  fill: none;
-  stroke: var(--primary-foreground);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: #fafafa;
 }
 .bar-name {
   font-size: 15px;
@@ -1736,6 +1734,17 @@ code {
   opacity: 1;
 }
 
+/* The preview of an example. */
+.preview-card {
+  /* What is under the labels of a drawing. */
+  --canvas: var(--popover);
+}
+.preview-rules {
+  align-self: start;
+  font-size: 15px;
+  line-height: 26px;
+}
+
 /* ---------- Dialogs ---------- */
 .confirm.is-wide {
   width: min(440px, calc(100vw - 32px));
@@ -1900,7 +1909,7 @@ code {
     padding: 0;
   }
   .bar .bar-new span,
-  .bar:has(.bar-switch) :is(.bar-name, .bar-slash) {
+  .bar:has(.bar-switch) :is(.bar-home, .bar-slash) {
     display: none;
   }
   .bar-switch {

@@ -1,6 +1,5 @@
-import type { Account } from "@scholarkit/editor/lib/account";
+import type { Account, AccountServer } from "@scholarkit/editor/lib/account";
 import { useCallback, useEffect, useState } from "react";
-import type { ProjectFilesServer } from "./server";
 
 export interface AccountState {
   /** Undefined until the server answered; null when nobody is signed in or it can't be reached. */
@@ -9,7 +8,7 @@ export interface AccountState {
 }
 
 /** Who is signed in. The app works without an account, so a server that is down is no error. */
-export function useAccount(server: ProjectFilesServer): AccountState {
+export function useAccount(server: AccountServer): AccountState {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   useEffect(() => {
     let gone = false;

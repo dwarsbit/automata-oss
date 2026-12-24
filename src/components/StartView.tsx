@@ -7,6 +7,7 @@ import {
   type Doc,
 } from "@scholarkit/automata";
 import { OpenWork, useAccount } from "@scholarkit/project-files";
+import { PreviewCard } from "@scholarkit/small-app";
 import { ArrowRight, FolderOpen, X } from "lucide-react";
 import { useState } from "react";
 import { EXAMPLES } from "@/lib/examples";
@@ -16,6 +17,7 @@ import { openWork, server } from "@/lib/projects";
 import { add, show } from "@/lib/shelf";
 import { shut } from "./Header";
 import { KindIcon } from "./KindIcon";
+import { Preview } from "./Preview";
 
 const KINDS: Array<{
   kind: AutomatonDoc["kind"] | "grammar" | "lsystem";
@@ -112,10 +114,12 @@ export function StartView({ docs }: { docs: readonly Doc[] }) {
         <h2>{t("Examples")}</h2>
         <div className="start-examples">
           {EXAMPLES.map(({ id, name, kind, make }) => (
-            <button key={id} type="button" onClick={() => add(make())}>
-              <KindIcon kind={kind} />
-              {name}
-            </button>
+            <PreviewCard key={id} preview={() => <Preview doc={make()} />}>
+              <button type="button" onClick={() => add(make())}>
+                <KindIcon kind={kind} />
+                {name}
+              </button>
+            </PreviewCard>
           ))}
         </div>
         {account && (

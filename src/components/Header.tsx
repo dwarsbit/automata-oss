@@ -1,8 +1,9 @@
+import { AppSwitcher } from "@scholarkit/account-menu";
 import { t } from "@scholarkit/i18n";
 import { showMenu, type MenuItem } from "@scholarkit/menu";
 import { useTheme } from "@scholarkit/settings";
 import { newId, toLink, type Doc } from "@scholarkit/automata";
-import { OpenWork, useAccount } from "@scholarkit/project-files";
+import { Avatar, OpenWork, useAccount } from "@scholarkit/project-files";
 import {
   ChevronDown,
   Ellipsis,
@@ -35,7 +36,7 @@ import { toast } from "@/lib/toast";
 import { viewsOf, type View } from "@/lib/view";
 import { ExportDialog } from "./ExportDialog";
 import { Logo } from "./Logo";
-import { Avatar, Saving } from "./Save";
+import { Saving } from "./Save";
 import { IconButton } from "./ZoomButtons";
 
 /** The same in every language. */
@@ -165,6 +166,8 @@ export function Header({
       checked: one.id === own.id,
       onSelect: () => show(one.id),
     })),
+    // A narrow window has no room for the app's name and New, which go there too.
+    { label: t("All your work"), onSelect: () => show(null) },
     "separator",
     { label: t("Copy link"), onSelect: () => void copyLink(own) },
     {
@@ -186,13 +189,15 @@ export function Header({
 
   return (
     <header className="bar">
+      <AppSwitcher app="automata" place="header">
+        <Logo />
+      </AppSwitcher>
       <button
         type="button"
         className="bar-home"
         title={t("All your work")}
         onClick={() => show(null)}
       >
-        <Logo />
         <span className="bar-name">{NAME}</span>
       </button>
       {doc && (
@@ -285,10 +290,10 @@ export function Header({
           </button>
         </>
       )}
-      <Avatar account={account} onSignOut={signOut} />
       <IconButton label={t("More")} onClick={(event) => below(event, menu, true)}>
         <Ellipsis aria-hidden />
       </IconButton>
+      <Avatar server={server} account={account} signOut={signOut} />
       {exporting && doc && (
         <ExportDialog doc={doc} onClose={() => setExporting(false)} />
       )}

@@ -1,10 +1,8 @@
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import {
-  AREA_INK,
   EPSILON,
   grow,
   hasChance,
-  lookAt,
   MOST_ROUNDS,
   padded,
   readLSystem,
@@ -13,7 +11,6 @@ import {
   type LProblem,
   type LSystem,
   type LSystemDoc,
-  type Point,
   type Turtle,
 } from "@scholarkit/automata";
 import { ChevronLeft, ChevronRight, Dices, Pause, Play, Plus } from "lucide-react";
@@ -24,6 +21,7 @@ import { Word } from "./Maths";
 import { RulesField, type RulesHandle } from "./RulesField";
 import { Part, Sheet } from "./Sheet";
 import { Note } from "./StepNote";
+import { Strokes } from "./Strokes";
 import { ZoomButtons } from "./ZoomButtons";
 
 /** An L-system: its rules at the left, and the drawing it grows into. */
@@ -362,9 +360,6 @@ function LongWord({ word }: { word: string[] }) {
   );
 }
 
-const path = (points: readonly Point[]) =>
-  `M${points.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}`;
-
 function Sketch({
   turtle,
   width,
@@ -374,21 +369,7 @@ function Sketch({
   width: number;
   label: string;
 }) {
-  const { strokes, areas, box } = turtle;
-  // One path for each depth: far fewer elements than lines.
-  const paths = useMemo(() => {
-    const byDepth = new Map<number, string[]>();
-    for (const { points, depth } of strokes) {
-      const own = byDepth.get(depth);
-      if (own) own.push(path(points));
-      else byDepth.set(depth, [path(points)]);
-    }
-    return [...byDepth]
-      .sort(([a], [b]) => b - a)
-      .map(([depth, parts]) => ({ depth, d: parts.join("") }));
-  }, [strokes]);
-  const filled = useMemo(() => areas.map((area) => `${path(area)}Z`), [areas]);
-  const { ref, view, fit, zoom, pan } = useViewport(padded(box));
+  const { ref, view, fit, zoom, pan } = useViewport(padded(turtle.box));
   const { x, y, k } = view;
   return (
     <>
@@ -400,15 +381,7 @@ function Sketch({
         onPointerDown={pan}
       >
         <g transform={`translate(${x} ${y}) scale(${k})`}>
-          {filled.map((d, i) => (
-            <path key={`area ${i}`} className="is-filled" d={d} opacity={AREA_INK} />
-          ))}
-          {paths.map(({ depth, d }) => {
-            const look = lookAt(depth, width);
-            return (
-              <path key={depth} d={d} strokeWidth={look.width} opacity={look.ink} />
-            );
-          })}
+          <Strokes turtle={turtle} width={width} />
         </g>
       </svg>
       <ZoomButtons onZoom={zoom} onFit={() => fit()} />

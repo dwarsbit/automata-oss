@@ -1,9 +1,5 @@
-import { AccountMenu, AppIcon } from "@scholarkit/account-menu";
-import {
-  accountPage,
-  projectPage,
-  signInPage,
-} from "@scholarkit/account-menu/addresses";
+import { AppIcon } from "@scholarkit/account-menu";
+import { projectPage } from "@scholarkit/account-menu/addresses";
 import type { Account } from "@scholarkit/editor/lib/account";
 import { addressOf, APP_NAMES, SaveWork } from "@scholarkit/project-files";
 import { t } from "@scholarkit/i18n";
@@ -103,36 +99,5 @@ export function SavedIn({ doc }: { doc: Doc }) {
           : t("Saved in {project}", { project: name })}
       </span>
     </a>
-  );
-}
-
-/** The account at the end of the header, or a way to sign in. */
-export function Avatar({
-  account,
-  onSignOut,
-}: {
-  account: Account | null | undefined;
-  onSignOut: () => Promise<void>;
-}) {
-  if (account === undefined) return null;
-  const go = (path: string) => window.location.assign(accountPage(path));
-  return account ? (
-    <AccountMenu
-      account={{ ...account, photo: account.image }}
-      plan={account.plan}
-      loadUsage={() => server.usage()}
-      onManage={() => go("/account")}
-      onUpgrade={go}
-      external={false}
-      onSignOut={onSignOut}
-    />
-  ) : (
-    <button
-      type="button"
-      className="button is-quiet bar-sign-in"
-      onClick={() => window.location.assign(signInPage(window.location.href))}
-    >
-      {t("Sign in")}
-    </button>
   );
 }

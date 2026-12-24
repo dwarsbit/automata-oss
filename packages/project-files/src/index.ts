@@ -14,4 +14,5 @@ export { addressOf, APP_NAMES, slugOf } from "./places";
 export { SaveWork, type SaveWorkProps, type Work } from "./SaveWork";
 export { OpenWork, type OpenWorkProps } from "./OpenWork";
 export { SignIn, signInAddress, signUpAddress, type SignInProps } from "./SignIn";
+export { Avatar, type AvatarProps } from "./Avatar";
 export { useAccount, type AccountState } from "./use-account";

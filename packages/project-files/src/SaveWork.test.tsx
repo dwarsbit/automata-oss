@@ -78,6 +78,18 @@ const click = (name: string) =>
     button(name).click();
     await new Promise((done) => setTimeout(done, 20));
   });
+// Saving takes a few steps, one of them a checksum, which can take longer on a busy
+// computer: goes on once the check passes, or fails with it after two seconds.
+const until = async (check: () => void) => {
+  for (let tries = 0; ; tries++) {
+    try {
+      return check();
+    } catch (error) {
+      if (tries === 100) throw error;
+    }
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
 const text = () => document.body.textContent ?? "";
 const posts = () =>
   sent.filter(({ method }) => method === "POST").map(({ json }) => json);
@@ -129,6 +141,7 @@ describe("SaveWork", () => {
     expect(text()).not.toContain("Bachelor");
     expect(text()).not.toContain("Read only");
     await click("Save to Theory");
+    await until(() => expect(onClose).toHaveBeenCalled());
     expect(sent.some(({ method }) => method === "PUT")).toBe(true);
     expect(posts()).toMatchObject([
       { kind: "automata", name: "A", page: { id: "w3" } },
@@ -137,7 +150,6 @@ describe("SaveWork", () => {
       expect.objectContaining({ path: place.path }),
       false,
     );
-    expect(onClose).toHaveBeenCalled();
   });
 
   it("offers a page of the project itself before one in a folder", async () => {
@@ -152,7 +164,7 @@ describe("SaveWork", () => {
     await show();
     expect(document.querySelector(".select-value")?.textContent).toBe("Week 3");
     await click("Save to Theory");
-    expect(posts()).toMatchObject([{ page: { id: "w3" } }]);
+    await until(() => expect(posts()).toMatchObject([{ page: { id: "w3" } }]));
   });
 
   it("shows the figure for the paper after saving to Polemic", async () => {
@@ -167,17 +179,16 @@ describe("SaveWork", () => {
     await show();
     await click("Essay");
     await click("Save to Essay");
-    expect(text()).toContain("\\input{figures/a-2}");
+    await until(() => expect(text()).toContain("\\input{figures/a-2}"));
     expect(onClose).not.toHaveBeenCalled();
   });
 
   it("saves to the same file without asking", async () => {
     await show({ place });
-    await act(() => new Promise((done) => setTimeout(done, 20)));
+    await until(() => expect(onSaved).toHaveBeenCalledWith(expect.anything(), true));
     expect(posts()).toMatchObject([
       { replaces: { path: place.path, version: place.version } },
     ]);
-    expect(onSaved).toHaveBeenCalledWith(expect.anything(), true);
     expect(text()).toBe("");
   });
 
@@ -187,15 +198,14 @@ describe("SaveWork", () => {
       json: { error: "changed", message: "Changed." },
     };
     await show({ place });
-    await act(() => new Promise((done) => setTimeout(done, 20)));
-    expect(text()).toContain("Replace the changed file?");
+    await until(() => expect(text()).toContain("Replace the changed file?"));
     expect(onSaved).not.toHaveBeenCalled();
     answers["POST /api/project-files/c"] = { json: { ...place, name: "A" } };
     await click("Replace");
+    await until(() => expect(onSaved).toHaveBeenCalled());
     expect(posts()[1]).toEqual(
       expect.objectContaining({ replaces: { path: place.path } }),
     );
-    expect(onSaved).toHaveBeenCalled();
   });
 
   it("asks for a project again when the file is gone", async () => {
@@ -204,8 +214,7 @@ describe("SaveWork", () => {
       json: { error: "file_missing", message: "Gone." },
     };
     await show({ place });
-    await act(() => new Promise((done) => setTimeout(done, 20)));
-    expect(text()).toContain("isn’t in the project any more");
+    await until(() => expect(text()).toContain("isn’t in the project any more"));
     expect(text()).toContain("Save to Theory");
   });
 });

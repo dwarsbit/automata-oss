@@ -4,6 +4,7 @@
 
 - **Automata** is our app for automata, grammars and L-systems, in your browser at automata.scholarkit.app.
 - **Automata**: draw finite automata, pushdown automata and Turing machines with up to five tapes. Keep the words to test with each one, see which are accepted, and follow a word step by step.
+- **Examples**: point at an example on the start page to see its drawing or its rules in a card.
 - **Fill the window**: give a large automaton the whole window, with its words and steps at hand.
 - **Regular expressions**: make an automaton from an expression, and an expression from an automaton.
 - **Grammars**: write rules and parse words with LL(1), SLR(1), CYK or brute force. The table, the stack and the parse tree go along with every step, and an ambiguous word shows both its trees.
@@ -15,3 +16,4 @@
 - **Save**: with a Scholarkit account, save your work to a project in Cursive, Polemic or Binder, on every plan. Open it again with **Open from a project…**, or with **Open in Automata** in Cursive and Binder.
 - **JFLAP**: open and save `.jff` files.
 - **Copy link**: send someone a copy of your automaton, grammar or L-system.
+- **App list**: Automata's icon at the top left opens a list of the Scholarkit home and all our apps, so you can go from one to another.
