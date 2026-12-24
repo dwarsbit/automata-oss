@@ -1,4 +1,4 @@
-import { arrange } from "./layout";
+import { arrange } from "./layout.js";
 import {
   alphabet,
   EPSILON,
@@ -8,7 +8,7 @@ import {
   type FaDoc,
   type FaTransition,
   type State,
-} from "./model";
+} from "./model.js";
 
 /** A regular expression. */
 export type Expression =

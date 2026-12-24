@@ -1,8 +1,14 @@
-import { runFa } from "./fa";
-import { isContextFree, readGrammar } from "./grammar";
-import { alphabet, symbols, type FaDoc, type GrammarDoc, type PdaDoc } from "./model";
-import { membership } from "./parse";
-import { runPda } from "./pda";
+import { runFa } from "./fa.js";
+import { isContextFree, readGrammar } from "./grammar.js";
+import {
+  alphabet,
+  symbols,
+  type FaDoc,
+  type GrammarDoc,
+  type PdaDoc,
+} from "./model.js";
+import { membership } from "./parse.js";
+import { runPda } from "./pda.js";
 
 /** A document that says which words are in a language. */
 export type LanguageDoc = FaDoc | PdaDoc | GrammarDoc;

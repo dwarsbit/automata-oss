@@ -1,14 +1,18 @@
-import { AppIcon } from "@scholarkit/account-menu";
-import { projectPage } from "@scholarkit/account-menu/addresses";
 import type { Account } from "@scholarkit/editor/lib/account";
-import { addressOf, APP_NAMES, SaveWork } from "@scholarkit/project-files";
+import {
+  addressOf,
+  APP_NAMES,
+  SavedIn as InProject,
+  SaveWork,
+  WhatToSave,
+} from "@scholarkit/project-files";
 import { t } from "@scholarkit/i18n";
 import type { Doc } from "@scholarkit/automata";
+import { exportsOf } from "@scholarkit/automata-editor";
+import { toast } from "@scholarkit/small-app";
 import { useMemo, useState } from "react";
-import { exportsOf } from "@/lib/exports";
-import { saved, server, workOf } from "@/lib/projects";
+import { partWith, saved, server, workOf } from "@/lib/projects";
 import { home, isChanged } from "@/lib/shelf";
-import { toast } from "@/lib/toast";
 
 /** The app's address, with Save to go on with after signing in. */
 const backToSave = () => `${window.location.origin}${window.location.pathname}?save=1`;
@@ -31,7 +35,7 @@ export function Saving({
   const [own] = useState(doc);
   const place = elsewhere ? undefined : home(own.id);
   const { latex } = useMemo(() => exportsOf(own), [own]);
-  const [part, setPart] = useState(place?.part ?? 0);
+  const [part, setPart] = useState(() => partWith(latex, place?.part ?? "")?.id ?? "");
   const work = useMemo(() => workOf(own, part), [own, part]);
   if (!work) return null;
   return (
@@ -58,21 +62,7 @@ export function Saving({
       }}
       options={
         latex.length > 1 && (
-          <div>
-            <h3 className="work-label">{t("What to save")}</h3>
-            <div className="segments" role="group" aria-label={t("What to save")}>
-              {latex.map(({ name }, i) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={i === part}
-                  onClick={() => setPart(i)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
+          <WhatToSave parts={latex} chosen={part} onChoose={setPart} />
         )
       }
     />
@@ -81,23 +71,6 @@ export function Saving({
 
 /** Which project the document is in, and whether it has changes that aren't there yet. */
 export function SavedIn({ doc }: { doc: Doc }) {
-  const at = home(doc.id);
-  if (!at) return null;
-  const { app, id, name } = at.project;
-  return (
-    <a
-      className="bar-saved"
-      href={projectPage(app, id)}
-      target="_blank"
-      rel="noopener"
-      title={t("Open {project} in {app}", { project: name, app: APP_NAMES[app] })}
-    >
-      <AppIcon app={app} />
-      <span>
-        {isChanged(doc)
-          ? t("Unsaved changes")
-          : t("Saved in {project}", { project: name })}
-      </span>
-    </a>
-  );
+  const place = home(doc.id);
+  return place && <InProject place={place} changed={isChanged(doc)} />;
 }

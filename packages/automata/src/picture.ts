@@ -10,8 +10,8 @@ import {
   type Box,
   type Edge,
   type Point,
-} from "./geometry";
-import type { AutomatonDoc, State } from "./model";
+} from "./geometry.js";
+import type { AutomatonDoc, State } from "./model.js";
 
 /** What a picture is made of: enough for an automaton, a parse tree and an L-system. */
 export type Mark =

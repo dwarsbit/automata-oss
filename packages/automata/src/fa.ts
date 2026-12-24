@@ -7,8 +7,8 @@ import {
   type FaDoc,
   type FaTransition,
   type State,
-} from "./model";
-import { arrange } from "./layout";
+} from "./model.js";
+import { arrange } from "./layout.js";
 
 type Ids = ReadonlySet<string>;
 

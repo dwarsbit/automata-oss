@@ -6,7 +6,7 @@ import {
 } from "@scholarkit/editor/lib/account";
 
 /** What is saved, each from its own app. */
-export type WorkKind = "automata" | "diagram";
+export type WorkKind = "automata" | "diagram" | "logic" | "formula";
 
 /** The apps whose projects take work. */
 export type WorkApp = "cursive" | "polemic" | "binder";

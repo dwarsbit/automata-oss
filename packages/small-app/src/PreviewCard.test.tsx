@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PreviewCard } from "./PreviewCard";
 
-const card = () => document.querySelector(".preview-card");
+const card = () => document.querySelector(".sk-preview-card");
 const point = (at: Element, type: "pointerover" | "pointerout", pointerType: string) =>
   act(() => {
     at.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }));

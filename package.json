@@ -15,12 +15,13 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "i18n": "scholarkit-i18n extract src src/locales",
-    "prepare": "pnpm --filter @scholarkit/argdown --filter @scholarkit/i18n --filter @scholarkit/passages --filter @scholarkit/search --filter @scholarkit/words build"
+    "i18n": "scholarkit-i18n extract src node_modules/@scholarkit/automata-editor/src src/locales",
+    "prepare": "pnpm --filter @scholarkit/argdown --filter @scholarkit/automata --filter @scholarkit/i18n --filter @scholarkit/passages --filter @scholarkit/search --filter @scholarkit/words build"
   },
   "dependencies": {
     "@scholarkit/account-menu": "workspace:*",
     "@scholarkit/automata": "workspace:*",
+    "@scholarkit/automata-editor": "workspace:*",
     "@scholarkit/editor": "workspace:*",
     "@scholarkit/i18n": "workspace:*",
     "@scholarkit/menu": "workspace:*",

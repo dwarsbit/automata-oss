@@ -24,10 +24,13 @@ let lastOpen = -Infinity;
  */
 export function PreviewCard({
   preview,
+  className = "",
   children,
 }: {
   /** Draws what is in the card; only called once it opens. */
   preview: () => ReactNode;
+  /** For what the preview needs of the styles around the button, as the card is not in there. */
+  className?: string;
   /** One button. */
   children: ReactElement;
 }) {
@@ -72,7 +75,11 @@ export function PreviewCard({
     >
       {children}
       {open && (
-        <Card row={() => own.current!.firstElementChild!} fades={open === "slowly"}>
+        <Card
+          row={() => own.current!.firstElementChild!}
+          fades={open === "slowly"}
+          className={className}
+        >
           {preview()}
         </Card>
       )}
@@ -83,13 +90,17 @@ export function PreviewCard({
 function Card({
   row,
   fades,
+  className,
   children,
 }: {
   row: () => Element;
   fades: boolean;
+  className: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Over an open dialog, only what is in it shows.
+  const [host] = useState(() => row().closest("dialog") ?? document.body);
   useLayoutEffect(() => {
     const place = () => {
       const card = ref.current!;
@@ -111,9 +122,14 @@ function Card({
     };
   });
   return createPortal(
-    <div ref={ref} className="preview-card" data-fades={fades || undefined} aria-hidden>
+    <div
+      ref={ref}
+      className={`sk-preview-card ${className}`}
+      data-fades={fades || undefined}
+      aria-hidden
+    >
       {children}
     </div>,
-    document.body,
+    host,
   );
 }

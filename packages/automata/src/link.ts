@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzlibSync, zlibSync } from "fflate";
-import type { Doc } from "./model";
-import { readDoc } from "./read";
+import type { Doc } from "./model.js";
+import { readDoc } from "./read.js";
 
 /** A document as the end of a link: the whole of it, so nothing is kept on a server. */
 export function toLink(doc: Doc): string {

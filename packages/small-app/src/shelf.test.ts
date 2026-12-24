@@ -24,7 +24,7 @@ const make = () =>
 
 /** What the app sees of a shelf. */
 function look(shelf: ReturnType<typeof make>) {
-  const seen: { now: Shelf<Note> } = { now: { docs: [], open: null } };
+  const seen: { now: Shelf<Note> } = { now: { docs: [], open: null, homes: {} } };
   const Probe = () => {
     seen.now = shelf.useShelf();
     return null;

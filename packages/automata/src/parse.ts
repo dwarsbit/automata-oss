@@ -6,10 +6,10 @@ import {
   type Rule,
   type Rules,
   type Sets,
-} from "./grammar";
-import { TooLarge, type Parser } from "./model";
-import type { Verdict } from "./pda";
-import { rewrite } from "./rewrite";
+} from "./grammar.js";
+import { TooLarge, type Parser } from "./model.js";
+import type { Verdict } from "./pda.js";
+import { rewrite } from "./rewrite.js";
 
 /** One symbol of a parse tree, with the step it appears at and the step it is dealt with. */
 export interface TreeNode {

@@ -4,7 +4,7 @@ import {
   type PdaDoc,
   type PdaTransition,
   type State,
-} from "./model";
+} from "./model.js";
 
 /** Where a pushdown automaton is: its state, how much it read and its stack, the top first. */
 export interface PdaMoment {

@@ -1,5 +1,5 @@
-import { writeSide, type Grammar } from "./grammar";
-import { padded, type Picture } from "./picture";
+import { writeSide, type Grammar } from "./grammar.js";
+import { padded, type Picture } from "./picture.js";
 
 const SIZE = 16;
 const STEP = 26;

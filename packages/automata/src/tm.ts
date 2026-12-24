@@ -1,5 +1,5 @@
-import type { Verdict } from "./pda";
-import { BLANK, symbols, type State, type TapeAction, type TmDoc } from "./model";
+import type { Verdict } from "./pda.js";
+import { BLANK, symbols, type State, type TapeAction, type TmDoc } from "./model.js";
 
 export interface Tape {
   /** The cells the machine has been at, and the word. */

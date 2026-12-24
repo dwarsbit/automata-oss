@@ -17,6 +17,7 @@ COPY packages/tsconfig packages/tsconfig
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/editor/package.json packages/editor/
 COPY packages/automata/package.json packages/automata/
+COPY packages/automata-editor/package.json packages/automata-editor/
 COPY packages/argdown/package.json packages/argdown/
 COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/passages/package.json packages/passages/
@@ -36,6 +37,7 @@ COPY apps/automata/package.json apps/automata/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/automata-app...
 COPY packages/editor packages/editor
 COPY packages/automata packages/automata
+COPY packages/automata-editor packages/automata-editor
 COPY packages/argdown packages/argdown
 COPY packages/diagrams packages/diagrams
 COPY packages/passages packages/passages

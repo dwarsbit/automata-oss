@@ -1,6 +1,6 @@
 import { strToU8, zlibSync } from "fflate";
-import { round, type Point } from "./geometry";
-import { arrowHead, beforeEnd, type Mark, type Picture } from "./picture";
+import { round, type Point } from "./geometry.js";
+import { arrowHead, beforeEnd, type Mark, type Picture } from "./picture.js";
 
 /**
  * A picture as a PDF of its own size, with lines and text that stay sharp in a paper. It uses the

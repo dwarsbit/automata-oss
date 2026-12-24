@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { emptyAutomaton, emptyGrammar, fromFile, type Doc } from "@scholarkit/automata";
+import { EXAMPLES } from "@scholarkit/automata-editor";
 import type { OpenedWork, SaveAnswer } from "@scholarkit/project-files";
 import { beforeEach, describe, expect, it } from "vitest";
-import { EXAMPLES } from "./examples";
 import { openWork, saved, workOf } from "./projects";
 import { add, change, home, isChanged, setHome, shelfNow } from "./shelf";
 
@@ -13,7 +13,7 @@ const answer: SaveAnswer = {
   name: "A",
   version: "1".repeat(64),
 };
-const textOf = async (doc: Doc, app: "polemic" | "cursive", part = 0) => {
+const textOf = async (doc: Doc, app: "polemic" | "cursive", part = "") => {
   const [file] = await workOf(doc, part)!.files(app);
   return "text" in file! ? file.text : new TextDecoder().decode(file!.bytes);
 };
@@ -35,17 +35,17 @@ describe("what is saved", () => {
   });
 
   it("is nothing without rules", () => {
-    expect(workOf(emptyGrammar("Empty"), 0)).toBeNull();
-    expect(workOf(emptyAutomaton("fa", "Empty"), 0)).not.toBeNull();
+    expect(workOf(emptyGrammar("Empty"), "")).toBeNull();
+    expect(workOf(emptyAutomaton("fa", "Empty"), "")).not.toBeNull();
   });
 
   it("puts a drawing in a figure and rules in the text", () => {
-    const { code } = workOf({ ...doc, name: "50% & up" }, 0)!.figure("figures/up");
+    const { code } = workOf({ ...doc, name: "50% & up" }, "")!.figure("figures/up");
     expect(code).toContain("\\input{figures/up}");
     expect(code).toContain("\\caption{50\\% \\& up}");
     expect(code).toContain("\\label{fig:up}");
     const rules = { ...emptyGrammar("G"), text: "S → a" };
-    expect(workOf(rules, 0)!.figure("figures/g").code).toBe("\\input{figures/g}");
+    expect(workOf(rules, "")!.figure("figures/g").code).toBe("\\input{figures/g}");
   });
 });
 
@@ -53,7 +53,7 @@ describe("a document's place in a project", () => {
   it("shows whether it changed since", () => {
     add(doc);
     expect(isChanged(doc)).toBe(false);
-    saved(doc, 0, answer);
+    saved(doc, "", answer);
     expect(home(doc.id)).toMatchObject({ project, path: "figures/a.tex" });
     expect(isChanged(doc)).toBe(false);
     change({ ...doc, name: "Other" });
@@ -97,7 +97,7 @@ describe("a document's place in a project", () => {
 
   it("goes with the document it was set for", () => {
     add(doc);
-    setHome(doc, { ...answer, part: 1 });
-    expect(home(doc.id)?.part).toBe(1);
+    setHome(doc, { ...answer, part: "rules" });
+    expect(home(doc.id)?.part).toBe("rules");
   });
 });

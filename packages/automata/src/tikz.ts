@@ -1,6 +1,6 @@
-import { edgesOf, noteSide, round, type Edge, type Point } from "./geometry";
-import type { Rules } from "./grammar";
-import type { AutomatonDoc } from "./model";
+import { edgesOf, noteSide, round, type Edge, type Point } from "./geometry.js";
+import type { Rules } from "./grammar.js";
+import type { AutomatonDoc } from "./model.js";
 
 /** Units of the drawing for one centimeter in the paper. */
 const PER_CM = 60;

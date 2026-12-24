@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (unreleased)
+
+- **Edit in Cursive**: what you save to a Cursive project can now be changed on the page itself, without leaving Cursive.
+
 ## 0.1.1 (2026-12-24)
 
 - **Tooltips**: the name of a button now shows in Automata's own style, sooner than the grey one of your system, and also when you reach the button with **Tab**.

@@ -1,20 +1,22 @@
 import { signInPage } from "@scholarkit/account-menu/addresses";
+import type { Doc } from "@scholarkit/automata";
+import {
+  DocView,
+  openJflap,
+  StoreContext,
+  viewsOf,
+  type View,
+} from "@scholarkit/automata-editor";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import { ServerError } from "@scholarkit/editor/lib/account";
 import { t } from "@scholarkit/i18n";
-import { useEffect, useRef, useState } from "react";
-import { AutomatonView } from "./components/AutomatonView";
-import { ConversionView } from "./components/ConversionView";
-import { GrammarView } from "./components/GrammarView";
+import { historyKey, toast, Toaster } from "@scholarkit/small-app";
+import { useEffect, useState } from "react";
 import { Header } from "./components/Header";
-import { LSystemView } from "./components/LSystemView";
+import { SavedIn } from "./components/Save";
 import { StartView } from "./components/StartView";
-import { historyKey } from "./lib/keys";
-import { openJflap } from "./lib/open-file";
 import { openWork, server } from "./lib/projects";
-import { openLinked, redo, startSaving, undo, useShelf } from "./lib/shelf";
-import { toast, useToast } from "./lib/toast";
-import { viewsOf, type View } from "./lib/view";
+import { openLinked, redo, shelf, startSaving, undo, useShelf } from "./lib/shelf";
 
 const openLink = () => {
   if (!openLinked())
@@ -37,6 +39,8 @@ async function openAddressed() {
   }
   window.history.replaceState(null, "", url.pathname);
 }
+
+const STORE = { ...shelf, saved: (doc: Doc) => <SavedIn doc={doc} /> };
 
 export function App() {
   const { docs, open } = useShelf();
@@ -80,71 +84,33 @@ export function App() {
   }, [id]);
 
   return (
-    <div
-      className="app"
-      // A .jff file dropped anywhere opens.
-      onDragOver={(event) => {
-        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
-      }}
-      onDrop={(event) => {
-        const files = [...event.dataTransfer.files];
-        if (!files.length) return;
-        event.preventDefault();
-        void (async () => {
-          for (const file of files) await openJflap(file);
-        })();
-      }}
-    >
-      <Header
-        docs={docs}
-        doc={doc}
-        view={view}
-        onView={(next) => {
-          if (doc) setViews({ ...views, [doc.id]: next });
+    <StoreContext value={STORE}>
+      <div
+        className="app sk-app sk-automata"
+        // A .jff file dropped anywhere opens.
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes("Files")) event.preventDefault();
         }}
-      />
-      {!doc ? (
-        <StartView docs={docs} />
-      ) : doc.kind === "conversion" ? (
-        <ConversionView key={doc.id} doc={doc} />
-      ) : doc.kind === "grammar" ? (
-        <GrammarView key={doc.id} doc={doc} view={view} />
-      ) : doc.kind === "lsystem" ? (
-        <LSystemView key={doc.id} doc={doc} />
-      ) : (
-        <AutomatonView key={doc.id} doc={doc} view={view} />
-      )}
-      <Toaster />
-    </div>
-  );
-}
-
-function Toaster() {
-  const shown = useToast();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // As a popover it is over an open dialog too; hiding first puts it over a newer one.
-    ref.current?.hidePopover();
-    if (shown) ref.current?.showPopover();
-  }, [shown]);
-  return (
-    <div className="toaster" role="status" ref={ref} popover="manual">
-      {shown && (
-        <div>
-          {shown.text}
-          {shown.action && (
-            <button
-              type="button"
-              onClick={() => {
-                shown.action?.run();
-                toast(null);
-              }}
-            >
-              {shown.action.label}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+        onDrop={(event) => {
+          const files = [...event.dataTransfer.files];
+          if (!files.length) return;
+          event.preventDefault();
+          void (async () => {
+            for (const file of files) await openJflap(file, shelf.add);
+          })();
+        }}
+      >
+        <Header
+          docs={docs}
+          doc={doc}
+          view={view}
+          onView={(next) => {
+            if (doc) setViews({ ...views, [doc.id]: next });
+          }}
+        />
+        {!doc ? <StartView docs={docs} /> : <DocView doc={doc} view={view} />}
+        <Toaster />
+      </div>
+    </StoreContext>
   );
 }

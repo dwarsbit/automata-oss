@@ -1,7 +1,7 @@
-import type { Box, Point } from "./geometry";
-import { round } from "./geometry";
-import type { LSystemDoc } from "./model";
-import { padded, type Mark, type Picture } from "./picture";
+import type { Box, Point } from "./geometry.js";
+import { round } from "./geometry.js";
+import type { LSystemDoc } from "./model.js";
+import { padded, type Mark, type Picture } from "./picture.js";
 
 /** Symbols the drawing turtle does something with; every other one is only rewritten. */
 export const TURTLE = {

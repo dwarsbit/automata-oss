@@ -1,5 +1,5 @@
-import { grammarKind, isContextFree, type Rule, type Rules } from "./grammar";
-import { arrange } from "./layout";
+import { grammarKind, isContextFree, type Rule, type Rules } from "./grammar.js";
+import { arrange } from "./layout.js";
 import {
   newId,
   STACK_START,
@@ -10,8 +10,8 @@ import {
   type PdaDoc,
   type PdaTransition,
   type State,
-} from "./model";
-import { freshVariable } from "./rewrite";
+} from "./model.js";
+import { freshVariable } from "./rewrite.js";
 
 /** An automaton made from a grammar rule by rule. */
 export interface FromRules<D> {

@@ -13,7 +13,7 @@ import {
   type Move,
   type State,
   type TapeAction,
-} from "./model";
+} from "./model.js";
 
 /**
  * A document from outside: a link someone sent, or what an older version kept in the browser.

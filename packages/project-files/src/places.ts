@@ -1,5 +1,5 @@
 import { projectPage } from "@scholarkit/account-menu/addresses";
-import type { SaveAnswer, WorkApp } from "./server";
+import type { Place, SaveAnswer, WorkApp } from "./server";
 
 /** The same in every language. */
 export const APP_NAMES: Record<WorkApp, string> = {
@@ -7,6 +7,27 @@ export const APP_NAMES: Record<WorkApp, string> = {
   polemic: "Polemic",
   binder: "Binder",
 };
+
+/** Makes a place of what was kept in the browser; null when that is none. */
+export function readPlace(value: unknown): Place | null {
+  const { project, path, version } = (value ?? {}) as Partial<Place>;
+  if (!project || !(project.app in APP_NAMES)) return null;
+  const { id, name, app } = project;
+  if (![id, name, path, version].every((text) => typeof text === "string")) return null;
+  return { project: { id, name, app }, path: path!, version: version! };
+}
+
+/** The place of a document that has more pictures than one. */
+export interface PartPlace extends Place {
+  /** Which of them was saved, such as the parse tree or the rules. */
+  part: string;
+}
+
+export function readPartPlace(value: unknown): PartPlace | null {
+  const place = readPlace(value);
+  const { part } = (value ?? {}) as { part?: unknown };
+  return place && { ...place, part: String(part ?? "") };
+}
 
 /** Where saved work shows in its project: the page or the item, else the project itself. */
 export function addressOf({ project, page, item }: SaveAnswer): string {

@@ -8,7 +8,7 @@ import {
   type PdaTransition,
   type State,
   type TmTransition,
-} from "./model";
+} from "./model.js";
 
 /** The radius of a state. */
 export const RADIUS = 28;

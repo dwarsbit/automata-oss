@@ -114,15 +114,16 @@ pnpm build        # the browser app, into dist-web
 
 - `packages/automata`: the engine: automata, grammars, parsers, L-systems
   and their drawings ([README](packages/automata/README.md))
-- `src/App.tsx`: the header, the tabs and the view of the open document
-- `src/components`: the views (`Editor.tsx`, `ConversionView.tsx`,
-  `GrammarView.tsx`, `LSystemView.tsx`) and the dialogs
+- `packages/automata-editor`: the screens, which Cursive shows too: drawing,
+  words, parsing, conversions and L-systems
+  ([README](packages/automata-editor/README.md))
+- `src/App.tsx`: the header around the open document
+- `src/components`: the start page, and the dialogs to export and save
 - `src/lib/shelf.ts`: the open documents, undo and what is kept
-- `src/lib`: the steps of runs, parses and conversions in words
 - `packages/project-files`: saving to a project, for every small app
   ([README](packages/project-files/README.md))
-- `packages/small-app`: what our small apps share, such as the preview of an
-  example ([README](packages/small-app/README.md))
+- `packages/small-app`: what our small apps share, such as the kept documents
+  and links ([README](packages/small-app/README.md))
 - `docker/web`: the image of the browser build, which Scholarkit's
   **Automata web image** workflow pushes to
   `ghcr.io/dwarsbit/scholarkit-automata-web`

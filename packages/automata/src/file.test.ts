@@ -5,6 +5,7 @@ import {
   expressionTex,
   fromFile,
   linesPicture,
+  partOf,
   pictureOf,
   readDoc,
   readGrammar,
@@ -12,7 +13,7 @@ import {
   toCodeFile,
   toPictureFile,
   type Doc,
-} from "./index";
+} from "./index.js";
 
 const plain = (doc: Doc | null) => doc && { ...doc, id: "" };
 
@@ -23,6 +24,13 @@ describe("saved files", () => {
     const file = toPictureFile(pictureOf(doc), doc);
     expect(file).toMatch(/^<svg data-automata="[\w-]+" xmlns=/);
     expect(plain(fromFile(file))).toEqual(plain(readDoc(doc)));
+  });
+
+  it("say which of the document's pictures they are", () => {
+    const file = toPictureFile(pictureOf(doc), doc, "rules");
+    expect(partOf(file)).toBe("rules");
+    expect(plain(fromFile(file))).toEqual(plain(readDoc(doc)));
+    expect(partOf(toPictureFile(pictureOf(doc), doc))).toBeNull();
   });
 
   it("open again from code, with the name on its first line", () => {

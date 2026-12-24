@@ -17,3 +17,10 @@ export function historyKey(
   if (key === "z") return event.shiftKey ? "redo" : "undo";
   return key === "y" && !mac ? "redo" : null;
 }
+
+/** Whether a key press asks to save, also from a text field. */
+export const isSaveKey = (event: KeyboardEvent): boolean =>
+  (mac ? event.metaKey : event.ctrlKey) &&
+  !event.shiftKey &&
+  !event.altKey &&
+  event.key.toLowerCase() === "s";

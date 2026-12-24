@@ -1,6 +1,6 @@
-import { readRange } from "./jflap";
-import { BLANK } from "./model";
-import { joinSymbols } from "./geometry";
+import { readRange } from "./jflap.js";
+import { BLANK } from "./model.js";
+import { joinSymbols } from "./geometry.js";
 
 const EMPTY = new Set(["ε", "λ"]);
 

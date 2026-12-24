@@ -16,7 +16,7 @@ import {
   walk,
   writeJflapLSystem,
   type LSystemDoc,
-} from "./index";
+} from "./index.js";
 
 const word = (start: string, text: string, rounds: number, seed = 1) =>
   grow(readLSystem({ start, text }), rounds, seed).word.join("");

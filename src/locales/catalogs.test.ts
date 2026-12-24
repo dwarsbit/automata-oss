@@ -6,7 +6,7 @@ describe("catalogs", () => {
     // Out of date: run `pnpm i18n` in apps/automata. The shared packages' own messages join when
     // a second language does.
     const { changed } = extract({
-      srcDir: ["src"],
+      srcDir: ["src", "node_modules/@scholarkit/automata-editor/src"],
       localesDir: "src/locales",
       check: true,
     });

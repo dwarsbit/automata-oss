@@ -1,8 +1,8 @@
-import { CHAR, round, type Box, type Point } from "./geometry";
-import { EPSILON } from "./model";
-import type { TreeNode } from "./parse";
-import { padded, type Mark, type Picture } from "./picture";
-import { symbolInMath } from "./tikz";
+import { CHAR, round, type Box, type Point } from "./geometry.js";
+import { EPSILON } from "./model.js";
+import type { TreeNode } from "./parse.js";
+import { padded, type Mark, type Picture } from "./picture.js";
+import { symbolInMath } from "./tikz.js";
 
 /** From one row of a tree to the next, and the room between two symbols. */
 const ROW = 66;

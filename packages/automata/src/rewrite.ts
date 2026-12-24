@@ -1,5 +1,5 @@
-import { nullableIn, type Rule, type Rules } from "./grammar";
-import { TooLarge } from "./model";
+import { nullableIn, type Rule, type Rules } from "./grammar.js";
+import { TooLarge } from "./model.js";
 
 /** One step of a conversion of the rules, and the rules after it. */
 export type Rewriting = { after: Rules } & (

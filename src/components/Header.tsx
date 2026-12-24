@@ -3,7 +3,16 @@ import { t } from "@scholarkit/i18n";
 import { showMenu, type MenuItem } from "@scholarkit/menu";
 import { useTheme } from "@scholarkit/settings";
 import { newId, toLink, type Doc } from "@scholarkit/automata";
+import { exportsOf, openFile, viewsOf, type View } from "@scholarkit/automata-editor";
 import { Avatar, OpenWork, useAccount } from "@scholarkit/project-files";
+import {
+  IconButton,
+  isSaveKey,
+  linkTo,
+  MOD,
+  SHIFT_MOD,
+  toast,
+} from "@scholarkit/small-app";
 import {
   ChevronDown,
   Ellipsis,
@@ -15,9 +24,6 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { exportsOf } from "@/lib/exports";
-import { isSaveKey, MOD, SHIFT_MOD } from "@/lib/keys";
-import { openFile } from "@/lib/open-file";
 import { openWork, server } from "@/lib/projects";
 import {
   add,
@@ -26,18 +32,14 @@ import {
   close,
   home,
   keepNow,
-  linkTo,
   redo,
   show,
   undo,
 } from "@/lib/shelf";
 import { theme } from "@/lib/theme";
-import { toast } from "@/lib/toast";
-import { viewsOf, type View } from "@/lib/view";
 import { ExportDialog } from "./ExportDialog";
 import { Logo } from "./Logo";
 import { Saving } from "./Save";
-import { IconButton } from "./ZoomButtons";
 
 /** The same in every language. */
 const NAME = "Automata";
@@ -134,7 +136,7 @@ export function Header({
     ...(account
       ? [{ label: t("Open from a project…"), onSelect: () => setOpening(true) }]
       : []),
-    { label: t("Open a .jff file…"), onSelect: () => void openFile() },
+    { label: t("Open a .jff file…"), onSelect: () => void openFile(add) },
     ...(doc && home(doc.id)
       ? [{ label: t("Save as a new file…"), onSelect: () => save(true) }]
       : []),

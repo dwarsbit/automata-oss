@@ -1,13 +1,36 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 export interface Kept {
   id: string;
 }
 
+/** Where a document is in a project, for someone who saved it there or opened it from there. */
+export type Home<Place> = Place & {
+  /** What the document was then, to see whether it changed since. */
+  mark: string;
+};
+
 /** The open documents, and the one on screen; null is the page to start something new. */
-export interface Shelf<Doc extends Kept> {
+export interface Shelf<Doc extends Kept, Place = never> {
   docs: Doc[];
   open: string | null;
+  /** The places of the documents that are in a project, by the document's id. */
+  homes: Readonly<Record<string, Home<Place>>>;
+}
+
+/** What the screens of an app need of the documents, wherever these are kept. */
+export interface DocStore<Doc extends Kept> {
+  useShelf: () => { docs: readonly Doc[] };
+  /** Adds a document and shows it. */
+  add: (doc: Doc) => void;
+  /** Changes with the same key are one step to undo. */
+  change: (doc: Doc, key?: string) => void;
+  /** Changes a document without a step to undo: for what it shows rather than what it is. */
+  replace: (doc: Doc) => void;
+  undo: (id: string) => void;
+  redo: (id: string) => void;
+  /** Shown beside what a document is: the project it is saved in. */
+  saved?: (doc: Doc) => ReactNode;
 }
 
 interface History<Doc> {
@@ -17,13 +40,15 @@ interface History<Doc> {
   key: string | undefined;
 }
 
-export interface ShelfOptions<Doc> {
-  /** Where the documents are in local storage. */
-  storageKey: string;
+export interface ShelfOptions<Doc, Place> {
+  /** Where the documents are in local storage; without it they are gone with the page. */
+  storageKey?: string;
   /** Makes a document of what was kept, whoever changed it; null when that is no document. */
   read: (value: unknown) => Doc | null;
   /** Reads the document in a link. */
-  fromLink: (packed: string) => Doc | null;
+  fromLink?: (packed: string) => Doc | null;
+  /** Reads a document's place in a project; null when it is none. */
+  readPlace?: (value: unknown) => Place | null;
 }
 
 const MOST_STEPS = 200;
@@ -35,13 +60,14 @@ export const linkTo = (packed: string) =>
 
 /**
  * An app's open documents, kept in this browser. Closing the page and coming back shows them as
- * they were.
+ * they were. The ones saved to a project are here too, with their place in it.
  */
-export function createShelf<Doc extends Kept>({
+export function createShelf<Doc extends Kept, Place extends object = never>({
   storageKey,
   read,
-  fromLink,
-}: ShelfOptions<Doc>) {
+  fromLink = () => null,
+  readPlace = () => null,
+}: ShelfOptions<Doc, Place>) {
   const listeners = new Set<() => void>();
   const histories = new Map<string, History<Doc>>();
   let shelf = readShelf(kept());
@@ -49,6 +75,7 @@ export function createShelf<Doc extends Kept>({
   let onSaveFailed: () => void = () => {};
 
   function kept(): string | null {
+    if (!storageKey) return null;
     try {
       return localStorage.getItem(storageKey);
     } catch {
@@ -57,25 +84,56 @@ export function createShelf<Doc extends Kept>({
     }
   }
 
-  function readShelf(text: string | null): Shelf<Doc> {
+  function readShelf(text: string | null): Shelf<Doc, Place> {
     let value: unknown;
     try {
       value = JSON.parse(text ?? "null");
     } catch {
       value = null;
     }
-    const { docs, open } = (value ?? {}) as { docs?: unknown; open?: unknown };
+    const { docs, open, homes } = (value ?? {}) as Record<string, unknown>;
     const found = (Array.isArray(docs) ? docs : []).map(read);
     const shown = typeof open === "number" ? found[open] : null;
-    return { docs: found.filter((doc) => doc !== null), open: shown?.id ?? null };
+    const places: Record<string, Home<Place>> = {};
+    found.forEach((doc, i) => {
+      const at = Array.isArray(homes) ? readHome(homes[i]) : null;
+      if (doc && at) places[doc.id] = at;
+    });
+    return {
+      docs: found.filter((doc) => doc !== null),
+      open: shown?.id ?? null,
+      homes: places,
+    };
+  }
+
+  function readHome(value: unknown): Home<Place> | null {
+    const { mark } = (value ?? {}) as { mark?: unknown };
+    const place = readPlace(value);
+    return place && typeof mark === "string" ? { ...place, mark } : null;
+  }
+
+  /** A short mark of what a document is, apart from its id. */
+  function markOf(doc: Doc): string {
+    // FNV-1a: only a change has to show, nobody has to be kept from faking one.
+    let hash = 0x811c9dc5;
+    // Read as it will be after a reload, which can put its fields in another order.
+    const text = JSON.stringify({ ...read(doc), id: "" });
+    for (let i = 0; i < text.length; i++)
+      hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+    return `${text.length}-${(hash >>> 0).toString(36)}`;
   }
 
   function save() {
     window.clearTimeout(unsaved);
     unsaved = undefined;
+    if (!storageKey) return;
     const open = shelf.docs.findIndex((doc) => doc.id === shelf.open);
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ docs: shelf.docs, open }));
+      const homes = shelf.docs.map(({ id }) => shelf.homes[id] ?? null);
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ docs: shelf.docs, open, homes }),
+      );
     } catch {
       onSaveFailed();
     }
@@ -85,9 +143,9 @@ export function createShelf<Doc extends Kept>({
     for (const listener of listeners) listener();
   };
 
-  function set(next: Shelf<Doc>) {
+  function set(next: Shelf<Doc, Place>) {
     shelf = next;
-    unsaved ??= window.setTimeout(save, 400);
+    if (storageKey) unsaved ??= window.setTimeout(save, 400);
     tell();
   }
 
@@ -120,6 +178,22 @@ export function createShelf<Doc extends Kept>({
   };
   const useShelf = () => useSyncExternalStore(subscribe, () => shelf);
 
+  const shelfNow = () => shelf;
+
+  const home = (id: string): Home<Place> | undefined => shelf.homes[id];
+
+  /** Whether a document changed after it was saved to its project. */
+  const isChanged = (doc: Doc): boolean => {
+    const at = home(doc.id);
+    return at !== undefined && at.mark !== markOf(doc);
+  };
+
+  const setHome = (doc: Doc, at: Place) =>
+    set({
+      ...shelf,
+      homes: { ...shelf.homes, [doc.id]: { ...at, mark: markOf(doc) } },
+    });
+
   const show = (id: string | null) => set({ ...shelf, open: id });
 
   /** Adds a document after the one on screen, and shows it. */
@@ -127,7 +201,7 @@ export function createShelf<Doc extends Kept>({
     const at = shelf.docs.findIndex(({ id }) => id === shelf.open);
     const docs = [...shelf.docs];
     docs.splice(at < 0 ? docs.length : at + 1, 0, doc);
-    set({ docs, open: doc.id });
+    set({ ...shelf, docs, open: doc.id });
   }
 
   /** Closes a document, which is also where it was kept. Returns how to get it back. */
@@ -138,11 +212,12 @@ export function createShelf<Doc extends Kept>({
     if (!closed) return () => {};
     const docs = shelf.docs.filter((doc) => doc.id !== id);
     const next = docs[Math.min(at, docs.length - 1)]?.id ?? null;
-    set({ docs, open: open === id ? next : open });
+    // Its place in a project stays known, for when it comes back.
+    set({ ...shelf, docs, open: open === id ? next : open });
     return () => {
       const back = [...shelf.docs];
       back.splice(Math.min(at, back.length), 0, closed);
-      set({ docs: back, open });
+      set({ ...shelf, docs: back, open });
     };
   }
 
@@ -208,7 +283,13 @@ export function createShelf<Doc extends Kept>({
 
   return {
     useShelf,
+    shelfNow,
     startSaving,
+    /** Keeps the documents right away, before the page is left. */
+    keepNow: save,
+    home,
+    isChanged,
+    setHome,
     show,
     add,
     close,

@@ -22,7 +22,7 @@ import {
   type FaDoc,
   type PdaDoc,
   type TmDoc,
-} from "./index";
+} from "./index.js";
 
 const { nfa } = toNfa(readExpression("(0|1)*01"));
 

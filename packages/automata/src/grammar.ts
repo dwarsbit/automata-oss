@@ -1,4 +1,4 @@
-import { EPSILON, type Split } from "./model";
+import { EPSILON, type Split } from "./model.js";
 
 /** A rule: the left side can become the right side. An empty right side is the empty word. */
 export interface Rule {

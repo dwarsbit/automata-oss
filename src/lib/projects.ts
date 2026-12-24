@@ -1,31 +1,24 @@
 import {
   fromFile,
   newId,
+  partOf,
   toCodeFile,
   toPdf,
   toPictureFile,
   type Doc,
 } from "@scholarkit/automata";
+import { exportsOf, type Latex } from "@scholarkit/automata-editor";
 import { t } from "@scholarkit/i18n";
 import {
+  openOnShelf,
   ProjectFilesServer,
   type OpenedWork,
   type SaveAnswer,
   type Work,
   type WorkUpload,
 } from "@scholarkit/project-files";
-import { exportsOf, type Latex } from "./exports";
-import {
-  add,
-  home,
-  isChanged,
-  linkTo,
-  replace,
-  setHome,
-  show,
-  shelfNow,
-} from "./shelf";
-import { toast } from "./toast";
+import { linkTo, toast } from "@scholarkit/small-app";
+import { setHome, shelf } from "./shelf";
 
 /** Projects are on the Scholarkit server. Only someone who signs in uses it. */
 export const server = new ProjectFilesServer();
@@ -42,7 +35,7 @@ function filesOf(doc: Doc, latex: Latex, app: string): WorkUpload[] {
     return [
       {
         ending: ".automata.svg",
-        bytes: new TextEncoder().encode(toPictureFile(latex.picture, doc)),
+        bytes: new TextEncoder().encode(toPictureFile(latex.picture, doc, latex.id)),
         type: "image/svg+xml",
       },
     ];
@@ -70,10 +63,13 @@ export function figureOf(latex: Latex, name: string, stem: string): string {
   ].join("\n");
 }
 
+/** The picture with this id. A place that an earlier version kept has its number instead. */
+export const partWith = (latex: readonly Latex[], id: string): Latex | undefined =>
+  latex.find((made) => made.id === id) ?? latex[Number(id) || 0];
+
 /** A document as `SaveWork` takes it; null when there is nothing in it to save yet. */
-export function workOf(doc: Doc, part: number): Work | null {
-  const { latex } = exportsOf(doc);
-  const made = latex[part] ?? latex[0];
+export function workOf(doc: Doc, part: string): Work | null {
+  const made = partWith(exportsOf(doc).latex, part);
   if (!made) return null;
   return {
     kind: "automata",
@@ -88,54 +84,25 @@ export function workOf(doc: Doc, part: number): Work | null {
 }
 
 /** Keeps where a document was saved, so the next save goes to the same file. */
-export function saved(doc: Doc, part: number, { project, path, version }: SaveAnswer) {
+export function saved(doc: Doc, part: string, { project, path, version }: SaveAnswer) {
   setHome(doc, { project, path, version, part });
 }
-
-/** No file has this hash: saving over work that has it always asks first. */
-const CHANGED = "0".repeat(64);
 
 /** Shows work from a project, in its own tab. */
 export function openWork(work: OpenedWork) {
   const doc = fromFile(work.text);
-  if (!doc)
-    return toast({
-      text: t("“{name}” has no document from Automata in it any more.", {
-        name: work.name,
-      }),
-    });
-  const { project, path, version } = work;
-  const old = shelfNow().docs.find(({ id }) => {
-    const at = home(id);
-    return at?.project.id === project.id && at.path === path;
+  const say = openOnShelf(shelf, work, doc && { ...doc, id: newId() }, {
+    appName: "Automata",
+    partIn: (own, text) => {
+      const { latex } = exportsOf(own);
+      return (
+        partOf(text) ??
+        (latex.find(({ code }) => text.includes(code)) ?? latex[0])?.id ??
+        ""
+      );
+    },
+    // The name of its PDF is the one it got in the project.
+    codes: (own) => exportsOf(own).latex.map(({ code, file }) => (file ? null : code)),
   });
-  if (old && (isChanged(old) || home(old.id)?.version === version)) {
-    show(old.id);
-    if (isChanged(old))
-      toast({ text: t("This was open already, with changes that aren’t saved yet.") });
-    return;
-  }
-  const own = { ...doc, id: old?.id ?? newId() };
-  if (old) {
-    replace(own);
-    show(own.id);
-  } else add(own);
-  if (!work.writable)
-    return toast({
-      text: t("You can read this project. Save your changes to one of your own."),
-    });
-  const { latex } = exportsOf(own);
-  const part = Math.max(
-    0,
-    latex.findIndex((made) => work.text.includes(made.code)),
-  );
-  // Code that someone changed by hand in the paper isn't what this document makes.
-  const byHand =
-    path.endsWith(".tex") &&
-    !latex.some(({ code, file }) => file || work.text.includes(code));
-  setHome(own, { project, path, version: byHand ? CHANGED : version, part });
-  if (byHand)
-    toast({
-      text: t("Someone changed this code by hand. Automata shows it as it was saved."),
-    });
+  if (say) toast({ text: say });
 }

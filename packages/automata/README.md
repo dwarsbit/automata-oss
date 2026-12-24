@@ -21,4 +21,4 @@ The engine of [Automata](../../apps/automata): automata, grammars, parsers and L
 
 `.jff` support follows the format of the files. None of it is JFLAP's code, whose license doesn't go with ours.
 
-Everything exports from `src/index.ts`; there is no build step.
+Everything exports from `src/index.ts`, and Vite apps use it from there without a build. Node services import `@scholarkit/automata/node`, which `pnpm build` makes in `dist/`.

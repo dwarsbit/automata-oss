@@ -1,6 +1,6 @@
-import { writeRule, type Rules } from "./grammar";
-import { arrange } from "./layout";
-import { readLSystem, TURTLE } from "./lsystem";
+import { writeRule, type Rules } from "./grammar.js";
+import { arrange } from "./layout.js";
+import { readLSystem, TURTLE } from "./lsystem.js";
 import {
   BLANK,
   emptyGrammar,
@@ -18,7 +18,7 @@ import {
   type PdaTransition,
   type State,
   type TmDoc,
-} from "./model";
+} from "./model.js";
 
 /** Why a file can't be opened. */
 export class JflapError extends Error {

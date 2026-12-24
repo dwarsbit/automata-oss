@@ -1,4 +1,4 @@
-import type { FaTransition, State } from "./model";
+import type { FaTransition, State } from "./model.js";
 
 const ACROSS = 150;
 const DOWN = 130;

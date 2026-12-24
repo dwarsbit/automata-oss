@@ -25,7 +25,7 @@ import {
   type FaDoc,
   type PdaDoc,
   type TmDoc,
-} from "./index";
+} from "./index.js";
 
 /** "q0 a q1, q1 b q2" with the start first and the accepting states listed. */
 function fa(arrows: string, accept: string): FaDoc {

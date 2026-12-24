@@ -1,5 +1,5 @@
 /* A preview beside the row you point at: see PreviewCard. The app fills it with a picture. */
-.preview-card {
+.sk-preview-card {
   position: fixed;
   z-index: 40;
   display: flex;
@@ -15,17 +15,17 @@
   color: var(--foreground);
   pointer-events: none;
 }
-.preview-card[data-fades] {
-  animation: preview-card 0.12s ease-out;
+.sk-preview-card[data-fades] {
+  animation: sk-preview-card 0.12s ease-out;
 }
 /* In a narrow window a drawing gets smaller. */
-.preview-card > svg {
+.sk-preview-card > svg {
   flex: none;
   max-width: 100%;
   height: auto;
 }
 /* What it is, in a few words. */
-.preview-card > p {
+.sk-preview-card > p {
   flex: none;
   align-self: start;
   margin-top: 12px;
@@ -33,18 +33,18 @@
   font-size: 13px;
   line-height: 1.4;
 }
-@keyframes preview-card {
+@keyframes sk-preview-card {
   from {
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preview-card[data-fades] {
+  .sk-preview-card[data-fades] {
     animation: none;
   }
 }
 @media print {
-  .preview-card {
+  .sk-preview-card {
     display: none;
   }
 }

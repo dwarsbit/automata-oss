@@ -2,13 +2,12 @@ import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { toPdf, toSvg, type Doc, type Picture } from "@scholarkit/automata";
+import { exportsOf } from "@scholarkit/automata-editor";
+import { download, fileName, toast, toPng } from "@scholarkit/small-app";
 import { FileText, Image as ImageIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import cursive from "@/assets/cursive.svg";
 import polemic from "@/assets/polemic.svg";
-import { exportsOf } from "@/lib/exports";
-import { download, fileName, toPng } from "@/lib/files";
-import { toast } from "@/lib/toast";
 
 type Way = "polemic" | "cursive" | "picture" | "jflap";
 
@@ -61,7 +60,7 @@ export function ExportDialog({ doc, onClose }: { doc: Doc; onClose: () => void }
       : []),
   ];
   const [way, setWay] = useState<Way>(ways[0]?.way ?? "jflap");
-  const file = fileName(doc.name);
+  const file = fileName(doc.name, "automaton");
 
   const copy = (text: string, done: string) =>
     navigator.clipboard.writeText(text).then(

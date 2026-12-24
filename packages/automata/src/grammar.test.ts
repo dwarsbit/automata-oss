@@ -35,7 +35,7 @@ import {
   type Parse,
   type PdaDoc,
   type Rules,
-} from "./index";
+} from "./index.js";
 
 const DOWN = `E → T E'
 E' → + T E' | ε
