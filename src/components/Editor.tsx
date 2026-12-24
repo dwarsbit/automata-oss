@@ -438,9 +438,8 @@ export function Editor({
                 cx={one.x + (RADIUS + 13) * Math.SQRT1_2}
                 cy={one.y - (RADIUS + 13) * Math.SQRT1_2}
                 r={7}
-              >
-                <title>{t("Drag to draw a transition")}</title>
-              </circle>
+                data-tooltip={t("Drag to draw a transition")}
+              />
             )}
             {drawn && source && (
               <path className="edge-new" d={preview(source, drawn.to, doc.states)} />
