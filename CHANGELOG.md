@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 (unreleased)
+## 0.1.3 (2026-12-27)
 
 - **Save to a project**: the message with the code for your text uses the whole width of its window. It left a third of it empty.
 - **New icon**: Automata's icon now has a white page, like the icons of our other apps.
