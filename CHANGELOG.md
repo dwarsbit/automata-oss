@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.2 (2026-12-27)
 
 - **Edit in Cursive**: what you save to a Cursive project can now be changed on the page itself, without leaving Cursive.
 
