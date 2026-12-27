@@ -1,14 +1,19 @@
-/** The app's mark: a double circle, the sign for a state that accepts. */
+/** The app's mark: a double circle on a page, the sign for a state that accepts. */
 export function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="7.2" />
-      <g transform="translate(6 6) scale(.2)">
-        <path
-          fillRule="evenodd"
-          d="M0 50a50 50 0 1 1 100 0a50 50 0 1 1-100 0zM15 50a35 35 0 1 0 70 0a35 35 0 1 0-70 0z"
-        />
-        <circle cx="50" cy="50" r="22" />
+    <svg className="logo" viewBox="100 100 824 824" aria-hidden>
+      <rect className="logo-tile" x="100" y="100" width="824" height="824" rx="185.4" />
+      <rect
+        className="logo-page"
+        x="256.56"
+        y="256.56"
+        width="510.88"
+        height="510.88"
+        rx="85.828"
+      />
+      <g>
+        <circle cx="512" cy="512" r="132" />
+        <circle className="logo-dot" cx="512" cy="512" r="62" />
       </g>
     </svg>
   );

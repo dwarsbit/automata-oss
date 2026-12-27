@@ -92,7 +92,7 @@ export function PickProject({
       <Dialog
         title={t("Saved in {project}", { project: saved.project.name })}
         onClose={onClose}
-        className="work-saved"
+        className="work-kept"
       >
         <p className="work-note mt-2">
           {rich("It’s in <0>{path}</0>.", [(c) => <code>{c}</code>], {

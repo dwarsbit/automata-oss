@@ -20,6 +20,7 @@ COPY packages/automata/package.json packages/automata/
 COPY packages/automata-editor/package.json packages/automata-editor/
 COPY packages/argdown/package.json packages/argdown/
 COPY packages/diagrams/package.json packages/diagrams/
+COPY packages/assistant/package.json packages/assistant/
 COPY packages/passages/package.json packages/passages/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/words/package.json packages/words/
@@ -40,6 +41,7 @@ COPY packages/automata packages/automata
 COPY packages/automata-editor packages/automata-editor
 COPY packages/argdown packages/argdown
 COPY packages/diagrams packages/diagrams
+COPY packages/assistant packages/assistant
 COPY packages/passages packages/passages
 COPY packages/i18n packages/i18n
 COPY packages/words packages/words

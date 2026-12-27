@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (unreleased)
+
+- **Save to a project**: the message with the code for your text uses the whole width of its window. It left a third of it empty.
+- **New icon**: Automata's icon now has a white page, like the icons of our other apps.
+
 ## 0.1.2 (2026-12-27)
 
 - **Edit in Cursive**: what you save to a Cursive project can now be changed on the page itself, without leaving Cursive.

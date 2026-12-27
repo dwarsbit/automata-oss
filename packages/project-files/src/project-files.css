@@ -2,7 +2,7 @@
 .confirm.work-dialog {
   width: min(50rem, calc(100vw - 2rem));
 }
-.confirm.work-saved {
+.confirm.work-kept {
   width: min(32rem, calc(100vw - 2rem));
 }
 .confirm.work-open {

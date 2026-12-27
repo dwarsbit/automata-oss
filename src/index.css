@@ -61,11 +61,16 @@
   flex: none;
 }
 /* The icon keeps its own color on dark paper. */
-.logo rect {
+.logo-tile,
+.logo-dot {
   fill: #6c5bb3;
 }
 .logo g {
-  fill: #fafafa;
+  fill: none;
+  stroke: #6c5bb3;
+  stroke-width: 46;
+}
+.logo-dot {
   stroke: none;
 }
 .bar-switch {
