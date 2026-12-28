@@ -10,7 +10,7 @@ import { Select } from "@scholarkit/editor/components/Select";
 import { t } from "@scholarkit/i18n";
 import { rich } from "@scholarkit/i18n/react";
 import { Check, Copy } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { addressOf, APP_NAMES, keepLastProject, lastProject, slugOf } from "./places";
 import { ProjectPicker, type Row } from "./ProjectPicker";
 import type { SaveWorkProps, Work } from "./SaveWork";
@@ -37,6 +37,13 @@ export function PickProject({
   const [saved, setSaved] = useState<SaveAnswer | null>(null);
   const nameId = useId();
 
+  // The app around it can render again while this is open: that must not look for the projects
+  // again, which would put the choice back.
+  const signedOut = useRef(onSignedOut);
+  useEffect(() => {
+    signedOut.current = onSignedOut;
+  });
+
   useEffect(() => {
     let gone = false;
     server.takingProjects().then(
@@ -44,18 +51,25 @@ export function PickProject({
         if (gone) return;
         setProjects(found);
         const last = lastProject();
-        setPicked((found.find(({ id }) => id === last) ?? found[0])?.id ?? null);
+        setPicked(
+          (own) =>
+            (
+              found.find(({ id }) => id === own) ??
+              found.find(({ id }) => id === last) ??
+              found[0]
+            )?.id ?? null,
+        );
       },
       (error: unknown) => {
         if (gone) return;
-        if (error instanceof ServerError && error.status === 401) onSignedOut();
+        if (error instanceof ServerError && error.status === 401) signedOut.current();
         else setProblem(messageOf(error));
       },
     );
     return () => {
       gone = true;
     };
-  }, [server, onSignedOut]);
+  }, [server]);
 
   const project = projects?.find(({ id }) => id === picked);
   const ready =

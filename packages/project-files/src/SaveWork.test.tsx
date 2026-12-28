@@ -183,6 +183,15 @@ describe("SaveWork", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("keeps the picked project when the app around it renders again", async () => {
+    await show();
+    await click("Essay");
+    await show();
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(button("Save to").textContent).toBe("Save to Essay");
+    expect(sent.filter(({ path }) => path.startsWith("/api/projects"))).toHaveLength(1);
+  });
+
   it("saves to the same file without asking", async () => {
     await show({ place });
     await until(() => expect(onSaved).toHaveBeenCalledWith(expect.anything(), true));
