@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 (unreleased)
+## 0.1.6 (2026-12-28)
 
 - **App list**: the list behind Automata's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
 - **Pictures**: an SVG picture has states and symbols in math type, with q₀ for q0, as you see them on the page.
