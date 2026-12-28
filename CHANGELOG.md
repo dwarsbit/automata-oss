@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (unreleased)
+
+- **Dark mode**: main buttons have a thin border, as they have in light mode.
+
 ## 0.1.3 (2026-12-27)
 
 - **Save to a project**: the message with the code for your text uses the whole width of its window. It left a third of it empty.
