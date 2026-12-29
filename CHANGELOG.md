@@ -2,6 +2,7 @@
 
 ## 0.1.7 (unreleased)
 
+- **App list**: the list behind Automata's icon has our two new apps: Formula, for math, and Chart, for charts of your data.
 - **Fixed**: lists you choose from, such as **Accepts a word** above a pushdown automaton, have a border and padding everywhere.
 - **Fixed**: menus have a thin border again, not a double one.
 
