@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 (unreleased)
+
+- **Fixed**: lists you choose from, such as **Accepts a word** above a pushdown automaton, have a border and padding everywhere.
+- **Fixed**: menus have a thin border again, not a double one.
+
 ## 0.1.6 (2026-12-28)
 
 - **App list**: the list behind Automata's icon at the top left shows the main apps and the smaller ones side by side, so it fits on your screen. **Dashboard** opens all your projects, and **Scholarkit home** and **Documentation** open our website.
