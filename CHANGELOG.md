@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.7 (unreleased)
+## 0.1.7 (2026-12-29)
 
 - **App list**: the list behind Automata's icon has our two new apps: Formula, for math, and Chart, for charts of your data.
 - **Fixed**: lists you choose from, such as **Accepts a word** above a pushdown automaton, have a border and padding everywhere.
